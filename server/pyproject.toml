@@ -1,0 +1,20 @@
+[project]
+name = "event-ticket-booking-api"
+version = "0.1.0"
+description = "Incubyte event ticket booking assessment API"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pyjwt",
+    "pwdlib[argon2]",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
