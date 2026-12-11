@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
+from threading import Barrier
 import unittest
 
 from app.booking import BookingError, book_tickets
@@ -170,9 +171,12 @@ class BookingTests(unittest.TestCase):
              "2030-01-01T00:00:00+00:00"),
         )
 
+        start = Barrier(2)
+
         def attempt(user_id: str) -> str:
             connection = connect(self.database_path)
             try:
+                start.wait(timeout=5)
                 try:
                     book_tickets(
                         connection,

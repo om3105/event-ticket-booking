@@ -1,8 +1,10 @@
 """Cancellation service tests."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
+from threading import Barrier
 import unittest
 
 from app.booking import BookingError, book_tickets, cancel_booking
@@ -13,9 +15,9 @@ class CancellationTests(unittest.TestCase):
     def setUp(self) -> None:
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        database_path = Path(self.directory.name) / "tickets.db"
-        initialize_database(database_path)
-        self.connection = connect(database_path)
+        self.database_path = Path(self.directory.name) / "tickets.db"
+        initialize_database(self.database_path)
+        self.connection = connect(self.database_path)
         self.addCleanup(self.connection.close)
         for user_id, email in (
             ("user-1", "owner@example.com"),
@@ -137,3 +139,30 @@ class CancellationTests(unittest.TestCase):
                 now=self.cancel_time,
             )
         self.assertEqual(raised.exception.code, "booking_not_found")
+
+    def test_two_cancellation_requests_restore_seats_once(self) -> None:
+        start = Barrier(2)
+
+        def attempt() -> str:
+            connection = connect(self.database_path)
+            try:
+                start.wait(timeout=5)
+                try:
+                    cancel_booking(
+                        connection,
+                        user_id="user-1",
+                        booking_id=self.booking["id"],
+                        now=self.cancel_time,
+                    )
+                    return "cancelled"
+                except BookingError as error:
+                    return error.code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(lambda _: attempt(), range(2)))
+
+        self.assertCountEqual(outcomes, ("cancelled", "already_cancelled"))
+        self.assertEqual(self.status(), "cancelled")
+        self.assertEqual(self.seats(), 5)
