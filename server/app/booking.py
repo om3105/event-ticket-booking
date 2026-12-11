@@ -82,3 +82,14 @@ def book_tickets(
     except Exception:
         connection.rollback()
         raise
+
+
+def cancel_booking(
+    connection: sqlite3.Connection,
+    *,
+    user_id: str,
+    booking_id: str,
+    now: datetime,
+) -> dict[str, Any]:
+    """Cancel an eligible booking and restore its seats exactly once."""
+    raise NotImplementedError("Cancellation transaction is not implemented")
