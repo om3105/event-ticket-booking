@@ -92,4 +92,57 @@ def cancel_booking(
     now: datetime,
 ) -> dict[str, Any]:
     """Cancel an eligible booking and restore its seats exactly once."""
-    raise NotImplementedError("Cancellation transaction is not implemented")
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+
+    cancelled_at = now.astimezone(timezone.utc).isoformat(timespec="seconds")
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        booking = connection.execute(
+            """
+            SELECT b.*, e.starts_at
+            FROM bookings AS b
+            JOIN events AS e ON e.id = b.event_id
+            WHERE b.id = ?
+            """,
+            (booking_id,),
+        ).fetchone()
+        if booking is None:
+            raise BookingError("booking_not_found")
+        if booking["user_id"] != user_id:
+            raise BookingError("not_owner")
+        if booking["status"] == "cancelled":
+            raise BookingError("already_cancelled")
+
+        starts_at = datetime.fromisoformat(booking["starts_at"])
+        if starts_at.tzinfo is None:
+            raise ValueError("event starts_at must include a timezone")
+        if starts_at <= now:
+            raise BookingError("event_started")
+
+        updated = connection.execute(
+            """
+            UPDATE bookings
+            SET status = 'cancelled', cancelled_at = ?
+            WHERE id = ? AND status = 'confirmed'
+            """,
+            (cancelled_at, booking_id),
+        )
+        if updated.rowcount != 1:
+            raise BookingError("already_cancelled")
+        connection.execute(
+            """
+            UPDATE events
+            SET seats_available = seats_available + ?
+            WHERE id = ?
+            """,
+            (booking["tickets"], booking["event_id"]),
+        )
+        cancelled = connection.execute(
+            "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+        ).fetchone()
+        connection.commit()
+        return dict(cancelled)
+    except Exception:
+        connection.rollback()
+        raise
