@@ -1,52 +1,77 @@
 # Event Ticket Booking System
 
-This is my work-in-progress implementation of the Incubyte event ticket
-booking kata.
+A full-stack event ticket booking project built for the Incubyte Software Craftsperson Apprenticeship assessment. The backend is implemented and tested. The React frontend is the next phase.
 
-## Progress
+## What works
 
-The database schema, API entry point, and first booking test are in place.
-The booking service and required API routes are still to be implemented.
-I track the remaining work in docs/requirements.md.
+- Registration and login with hashed passwords and JWT bearer tokens
+- Admin-only event creation, updates, deletion, and seat additions
+- Upcoming event listing and search by name, venue, category, date, and price
+- Ticket booking with a saved price snapshot and transaction-safe seat changes
+- Private booking history and owner-only cancellation before an event starts
+- Soft deletion of events, preserving existing booking history
+
+The backend uses Python, FastAPI, and a file-backed SQLite database. The UI will use React and Tailwind.
 
 ## Backend setup
 
-From the server directory, install dependencies:
+Install Python 3.11 or newer and uv. Then, from the server directory:
 
-    uv sync
+    cd server
+    uv sync --locked
+    cp .env.example .env
+
+Generate a secret:
+
+    python3 -c 'import secrets; print(secrets.token_hex(32))'
+
+Paste the generated value after JWT_SECRET= in server/.env. The file is ignored by Git. The default database path in the example is server/tickets.db.
 
 Start the API:
 
-    uv run uvicorn app.main:app --reload
+    uv run uvicorn app.main:app --reload --env-file .env
 
-Run tests:
+Open http://127.0.0.1:8000/docs for the interactive API documentation. The health endpoint is at http://127.0.0.1:8000/health.
 
-    uv run pytest
+To create the first admin account, run this from server. The command prompts for a password:
 
-The booking test currently fails because the transaction has not been
-implemented. It can also be run without installing dependencies:
+    uv run python -m app.seed_admin --database tickets.db --email admin@example.com
 
-    python3 -m unittest discover -s tests -v
+Public registration always creates a regular user. Use the admin account to create an upcoming event before testing bookings.
 
-The API health endpoint is at /health. Database initialization is available
-through app.database.initialize_database. The API does not use the database
-yet.
+## Tests
 
-## Next steps
+Run the full backend suite from server:
 
-1. Finalize the choices in docs/decisions.md.
-2. Add booking edge-case tests before implementing app.booking.book_tickets.
-3. Implement authentication, events, booking, and cancellation through the
-   required API paths.
-4. Build the React frontend and document how to run it.
-5. Add screenshots and a test report from the completed application.
+    uv run pytest -q
+
+The current local result is 50 passed, with one upstream Starlette/httpx deprecation warning. The tests cover authentication, admin access, event search and management, booking validation, price history, concurrent last-seat booking, owner-only cancellation, and concurrent double cancellation.
+
+## API
+
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | /api/auth/register | Public |
+| POST | /api/auth/login | Public |
+| GET | /api/events | Signed-in user |
+| GET | /api/events/search | Signed-in user |
+| POST | /api/events | Admin |
+| PUT | /api/events/{id} | Admin |
+| DELETE | /api/events/{id} | Admin |
+| POST | /api/events/{id}/add-seats | Admin |
+| POST | /api/events/{id}/book | Signed-in user |
+| GET | /api/bookings/me | Signed-in user |
+| POST | /api/bookings/{id}/cancel | Booking owner |
+
+Prices are integer paise. Event times are stored in UTC. Booking and cancellation use SQLite write transactions so seat changes and booking records commit together.
+
+## Remaining work
+
+- Build and test the responsive React and Tailwind frontend.
+- Add application screenshots and frontend setup instructions.
+- Review the completed app from a fresh checkout.
+- Add the complete AI conversation history or complete public share links in prompts/.
 
 ## My AI Usage
 
-I used ChatGPT Codex to break down the requirements and prepare the initial project scaffold, a draft database schema, and the first failing booking test. I will
-review and revise that foundation as I implement the booking rules, the API,
-and the React application. I will run the tests and make the Git commits
-myself. As the project develops, I will record specific ways AI helped me
-review decisions or debug problems, along with what I changed after checking
-its suggestions. I will keep the complete AI conversation history in
-prompts/ or provide complete public share links.
+I used ChatGPT to plan the work and generate the initial scaffold. It also helped write, test, and review the day-2 backend, including authentication, event management, booking, cancellation, and the admin setup command. ChatGPT made the AI-coauthored backend commits and pushed them after I completed GitHub sign-in. I will review the implementation, record any changes I make, and update this section with my own reflection before submission. The complete AI conversation history or complete public share links still need to be added to prompts/.

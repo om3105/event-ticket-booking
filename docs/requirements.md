@@ -4,30 +4,30 @@ I use this checklist to track the requirements in the assessment brief.
 
 ## Backend
 
-- [ ] POST /api/auth/register
-- [ ] POST /api/auth/login
-- [ ] Token authentication and protected endpoints
-- [ ] POST /api/events (admin)
-- [ ] GET /api/events (upcoming)
-- [ ] GET /api/events/search (name, venue, category, date, price)
-- [ ] PUT /api/events/:id (admin)
-- [ ] DELETE /api/events/:id (admin)
-- [ ] POST /api/events/:id/book
-- [ ] POST /api/events/:id/add-seats (admin)
-- [ ] GET /api/bookings/me
-- [ ] POST /api/bookings/:id/cancel
+- [x] POST /api/auth/register
+- [x] POST /api/auth/login
+- [x] Token authentication and protected endpoints
+- [x] POST /api/events (admin)
+- [x] GET /api/events (upcoming)
+- [x] GET /api/events/search (name, venue, category, date, price)
+- [x] PUT /api/events/:id (admin)
+- [x] DELETE /api/events/:id (admin)
+- [x] POST /api/events/:id/book
+- [x] POST /api/events/:id/add-seats (admin)
+- [x] GET /api/bookings/me
+- [x] POST /api/bookings/:id/cancel
 
 ## Rules
 
-- [ ] Unique event code on create and update
-- [ ] Ticket quantity is a whole number of at least one
-- [ ] Invalid booking leaves seats unchanged
-- [ ] Booking cannot exceed available seats
-- [ ] Past event cannot be booked
-- [ ] Booking records user, event, quantity, price snapshot, time, status
-- [ ] Only booking owner can cancel before event starts
-- [ ] Cancellation restores seats exactly once
-- [ ] Concurrent bookings cannot oversell
+- [x] Unique event code on create and update
+- [x] Ticket quantity is a whole number of at least one
+- [x] Invalid booking leaves seats unchanged
+- [x] Booking cannot exceed available seats
+- [x] Past event cannot be booked
+- [x] Booking records user, event, quantity, price snapshot, time, status
+- [x] Only booking owner can cancel before event starts
+- [x] Cancellation restores seats exactly once
+- [x] Concurrent bookings cannot oversell
 
 ## Frontend
 
@@ -42,11 +42,11 @@ I use this checklist to track the requirements in the assessment brief.
 
 ## Submission
 
-- [ ] Fresh repository with first commit after assessment receipt
-- [ ] Tests-first commit history, especially for backend rules
-- [ ] Public repository URL or verified Git bundle
+- [x] Fresh repository with first commit after assessment receipt
+- [x] Tests-first commit history, especially for backend rules
+- [x] Public repository URL or verified Git bundle
 - [ ] README with setup, screenshots, test report, and My AI Usage
 - [ ] Complete AI conversations in prompts/ or complete public share links
-- [ ] AI co-author trailer on every AI-assisted commit
+- [x] AI co-author trailer on every AI-assisted commit
 - [ ] Form details, three written answers, and resume upload
 - [ ] Accessible links checked before deadline

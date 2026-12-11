@@ -1,43 +1,32 @@
 # Design decisions
 
-These are the starting choices for my implementation. I will update them as
-I test the booking rules and connect the frontend to the API.
-
 ## Stack
 
-- I plan to use Python and FastAPI for the REST API because I have used them
-  in previous projects.
-- I plan to use a persistent SQLite database with Python's sqlite3 module
-  so I can control transaction boundaries explicitly.
-- I plan to use React and Tailwind for the single-page application.
+The API uses Python and FastAPI, with SQLite stored in a local file. The frontend will use React and Tailwind. A file-backed database makes the booking and cancellation tests exercise real transaction behavior.
 
-## Data and business rules
+## Data and time
 
-- I will store timestamps as UTC ISO 8601 values with a consistent format
-  (YYYY-MM-DDTHH:MM:SS+00:00). Convert to local time only in the interface.
-- I will normalize event codes to uppercase with no leading or trailing whitespace
-  before storing them.
-- I will store ticket prices as integer paise. Each booking will copy the
-  event's price so later price changes do not alter booking history.
-- I will keep total seats and available seats separately. A booking reduces only
-  available seats; adding seats increases both values.
-- I will soft-delete events so booking history remains available.
-- Registration will create regular users only. I will provide a local setup
-  command for the first admin account.
+- Event codes are normalized to uppercase and are unique in the database.
+- Timestamps are stored as UTC ISO 8601 strings with a consistent format.
+- Prices are stored as integer paise. Each booking saves the unit price and total paid, so later event price changes do not rewrite purchase history.
+- Events store total seats and currently available seats separately.
+- Deleted events are hidden from discovery, but remain in the database so bookings can still be shown and cancelled when eligible.
+- Public registration creates regular users only. The first admin is created through a local command that asks for a password.
 
-## Booking transaction
+## Booking and cancellation
 
-I will reject bookings with an invalid quantity, a missing or deleted event,
-a past event, or insufficient seats. The seat decrement and booking insert
-must commit together. Two requests for the final seat must not both succeed.
-I will handle cancellation in a separate transaction that changes the
-booking status and restores seats only once.
+Each booking takes a SQLite write transaction before reading inventory. It rejects a missing or deleted event, an event that has started, an invalid ticket count, or insufficient seats. The seat decrease and booking insert commit together.
 
-## Open questions
+Cancellation also uses a write transaction. It checks ownership and the event start time, changes a confirmed booking to cancelled, and returns its seats exactly once. Tests start competing requests together for the final seat and for the same cancellation.
 
-- Will events with a zero ticket price be allowed?
-- Should date-range search use inclusive bounds?
-- How should the API distinguish sold out, started, and missing events?
-- What should happen when an admin changes an event after bookings exist?
+## API choices
 
-I will record the answers here as I implement and test these cases.
+- Free events are allowed; prices must be zero or greater.
+- Event listing and search require authentication, following the brief's protected events section.
+- Search date and price bounds are inclusive.
+- Missing resources return 404, invalid request bodies return 422, forbidden actions return 403, and booking state conflicts return 409.
+- Admins may update event details after bookings exist. A booking keeps its original price. Cancellation eligibility follows the event's current start time.
+
+## Current limitations
+
+The frontend is still to be built. SQLite is appropriate for this local assessment and has a single-writer model; a production deployment with higher write traffic would need a database and operational design suited to that load.
