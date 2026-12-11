@@ -3,7 +3,6 @@
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
-import secrets
 
 from fastapi import FastAPI
 
@@ -18,12 +17,16 @@ def create_app(
     selected_database = Path(
         database_path or os.environ.get("DATABASE_PATH", "tickets.db")
     )
-    selected_secret = jwt_secret or os.environ.get("JWT_SECRET")
-    if selected_secret is None:
-        selected_secret = secrets.token_urlsafe(32)
+    selected_secret = jwt_secret if jwt_secret is not None else os.environ.get("JWT_SECRET")
+    if selected_secret and len(selected_secret) < 32:
+        raise ValueError("JWT secret must have at least 32 characters")
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
+        if not application.state.jwt_secret:
+            raise RuntimeError(
+                "JWT_SECRET must be set to a stable value of at least 32 characters"
+            )
         initialize_database(application.state.database_path)
         yield
 
