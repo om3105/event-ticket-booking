@@ -7,7 +7,7 @@ import secrets
 
 from fastapi import FastAPI
 
-from app import auth, events
+from app import auth, booking_routes, events
 from app.database import initialize_database
 
 
@@ -32,6 +32,8 @@ def create_app(
     application.state.jwt_secret = selected_secret
     application.include_router(auth.router)
     application.include_router(events.router)
+    application.include_router(booking_routes.event_booking_router)
+    application.include_router(booking_routes.booking_router)
 
     @application.get("/health")
     def health() -> dict[str, str]:
