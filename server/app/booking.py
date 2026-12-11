@@ -1,8 +1,9 @@
 """Booking operations."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 import sqlite3
 from typing import Any
+from uuid import uuid4
 
 
 class BookingError(Exception):
@@ -24,4 +25,60 @@ def book_tickets(
     Check the event date and inventory, save the price at booking time, and
     leave the database unchanged if booking fails.
     """
-    raise NotImplementedError("Booking transaction is not implemented")
+    if type(tickets) is not int or tickets < 1:
+        raise BookingError("invalid_quantity")
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+
+    booked_at = now.astimezone(timezone.utc).isoformat(timespec="seconds")
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        event = connection.execute(
+            """
+            SELECT id, starts_at, price_paise, seats_available
+            FROM events
+            WHERE id = ? AND deleted_at IS NULL
+            """,
+            (event_id,),
+        ).fetchone()
+        if event is None:
+            raise BookingError("event_not_found")
+
+        starts_at = datetime.fromisoformat(event["starts_at"])
+        if starts_at.tzinfo is None:
+            raise ValueError("event starts_at must include a timezone")
+        if starts_at <= now:
+            raise BookingError("event_started")
+        if event["seats_available"] < tickets:
+            raise BookingError("insufficient_seats")
+
+        booking_id = str(uuid4())
+        connection.execute(
+            "UPDATE events SET seats_available = seats_available - ? WHERE id = ?",
+            (tickets, event_id),
+        )
+        connection.execute(
+            """
+            INSERT INTO bookings (
+                id, user_id, event_id, tickets, unit_price_paise,
+                total_price_paise, booked_at, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'confirmed')
+            """,
+            (
+                booking_id,
+                user_id,
+                event_id,
+                tickets,
+                event["price_paise"],
+                event["price_paise"] * tickets,
+                booked_at,
+            ),
+        )
+        booking = connection.execute(
+            "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+        ).fetchone()
+        connection.commit()
+        return dict(booking)
+    except Exception:
+        connection.rollback()
+        raise
