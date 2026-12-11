@@ -5,6 +5,12 @@ import sqlite3
 from typing import Any
 
 
+class BookingError(Exception):
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
 def book_tickets(
     connection: sqlite3.Connection,
     *,
