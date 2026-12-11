@@ -2,6 +2,8 @@
 
 A full-stack event ticket booking project built for the Incubyte Software Craftsperson Apprenticeship assessment. The backend is implemented and tested. The React frontend is the next phase.
 
+Public repository: [om3105/event-ticket-booking](https://github.com/om3105/event-ticket-booking).
+
 ## What works
 
 - Registration and login with hashed passwords and JWT bearer tokens
@@ -26,6 +28,7 @@ Generate a secret:
     python3 -c 'import secrets; print(secrets.token_hex(32))'
 
 Paste the generated value after JWT_SECRET= in server/.env. The file is ignored by Git. The default database path in the example is server/tickets.db.
+The server requires a stable secret of at least 32 characters and will not start without it.
 
 Start the API:
 

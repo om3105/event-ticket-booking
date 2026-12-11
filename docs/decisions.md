@@ -3,6 +3,7 @@
 ## Stack
 
 The API uses Python and FastAPI, with SQLite stored in a local file. The frontend will use React and Tailwind. A file-backed database makes the booking and cancellation tests exercise real transaction behavior.
+The backend dependencies are recorded in server/uv.lock for repeatable local setup.
 
 ## Data and time
 
@@ -12,6 +13,7 @@ The API uses Python and FastAPI, with SQLite stored in a local file. The fronten
 - Events store total seats and currently available seats separately.
 - Deleted events are hidden from discovery, but remain in the database so bookings can still be shown and cancelled when eligible.
 - Public registration creates regular users only. The first admin is created through a local command that asks for a password.
+- JWT signing requires a stable secret of at least 32 characters supplied through configuration; the app does not generate a replacement secret at startup.
 
 ## Booking and cancellation
 
