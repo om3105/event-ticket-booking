@@ -90,6 +90,43 @@ def test_login_returns_signed_token_for_registered_user(client):
     assert "exp" in claims
 
 
+def test_me_returns_current_database_role_and_rejects_removed_account(client):
+    test_client, database_path = client
+    user = register(client).json()
+    token = test_client.post(
+        "/api/auth/login",
+        json={"email": user["email"], "password": "StrongPass123!"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = test_client.get("/api/auth/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {"id": user["id"], "email": user["email"], "role": "user"}
+
+    with sqlite3.connect(database_path) as connection:
+        connection.execute("UPDATE users SET role = 'admin' WHERE id = ?", (user["id"],))
+    assert test_client.get("/api/auth/me", headers=headers).json()["role"] == "admin"
+
+    with sqlite3.connect(database_path) as connection:
+        connection.execute("DELETE FROM users WHERE id = ?", (user["id"],))
+    assert test_client.get("/api/auth/me", headers=headers).status_code == 401
+
+
+def test_me_rejects_missing_invalid_and_expired_tokens(client):
+    test_client, _ = client
+    user = register(client).json()
+    expired = jwt.encode({"sub": user["id"], "exp": 0}, TEST_SECRET, algorithm="HS256")
+
+    for headers in (
+        {},
+        {"Authorization": "Bearer invalid"},
+        {"Authorization": f"Bearer {expired}"},
+    ):
+        response = test_client.get("/api/auth/me", headers=headers)
+        assert response.status_code == 401
+        assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
 @pytest.mark.parametrize(
     "email,password",
     [
