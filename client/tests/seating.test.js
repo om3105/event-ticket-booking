@@ -31,8 +31,10 @@ test('never split a party by default, even across two consecutive rows', () => {
 })
 
 test('split seating still favours keeping as many people together as possible', () => {
-  const seats = row('A', [4, 6, 9])
-  assert.deepEqual(bestSeats(seats, 'Standard', 5, true), ['A1', 'A2', 'A3', 'A7', 'A8'])
+  const seats = row('A', [4, 7, 9])
+  assert.deepEqual(bestSeats(seats, 'Standard', 5, true), ['A1', 'A2', 'A3', 'A5', 'A6'])
+  // A7 and A8 have consecutive numbers, but are on opposite sides of an aisle.
+  assert.deepEqual(bestSeats(row('A', [4, 6, 9]), 'Standard', 5, true), ['A1', 'A2', 'A3', 'A5', 'A7'])
   assert.deepEqual(bestSeats(seats, 'Standard', 1.5), [])
 })
 

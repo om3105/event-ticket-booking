@@ -8,13 +8,18 @@ export function seatRows(seats, section) {
   return [...rows.values()].map(row => row.sort((a, b) => a.number - b.number))
 }
 
+// Full rows have a central block of four. A short final row stays together.
+export function aisleBefore(seat, row) {
+  return row.length === 10 && (seat.number === 4 || seat.number === 8)
+}
+
 function runsInRow(row) {
   const centre = (row[0].number + row.at(-1).number) / 2
   const runs = []
   let current
   for (const seat of row) {
     if (seat.status !== 'available') continue
-    if (!current || current.seats.at(-1).number + 1 !== seat.number) {
+    if (!current || aisleBefore(seat, row) || current.seats.at(-1).number + 1 !== seat.number) {
       current = { seats: [], centre }
       runs.push(current)
     }
