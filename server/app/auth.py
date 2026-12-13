@@ -159,6 +159,11 @@ def get_current_user(
     return {"id": user["id"], "email": user["email"], "role": user["role"]}
 
 
+@router.get("/me", response_model=UserResponse)
+def me(user: dict[str, str] = Depends(get_current_user)) -> UserResponse:
+    return UserResponse(**user)
+
+
 def require_admin(
     user: dict[str, str] = Depends(get_current_user),
 ) -> dict[str, str]:
