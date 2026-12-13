@@ -32,7 +32,7 @@ function PaymentHeader({ heading, clock, close, busy }) {
   </header>
 }
 
-function BookingDetails({ event, startsAt, hold, edit, busy }) {
+function BookingDetails({ event, hold, edit, busy }) {
   const facts = [event.category, event.language, event.duration_minutes && duration(event.duration_minutes), event.age_limit]
   const reserved = hold.seats.length > 0
   return <section className="pay-ticket" aria-label="Booking details">
@@ -44,7 +44,7 @@ function BookingDetails({ event, startsAt, hold, edit, busy }) {
         {event.performer && <p className="muted">{event.performer}</p>}
       </div>
       <div className="pay-when">
-        <time dateTime={startsAt}><CalendarDays />{eventTime(startsAt)}</time>
+        <time dateTime={event.starts_at}><CalendarDays />{eventTime(event.starts_at)}</time>
         <p><MapPin />{event.venue}</p>
       </div>
     </div>
@@ -120,7 +120,7 @@ function TicketDelivery({ email }) {
   </>
 }
 
-export default function Payment({ event, startsAt, email, heading, hold, clock, pending, error, pay, edit, close }) {
+export default function Payment({ event, email, heading, hold, clock, pending, error, pay, edit, close }) {
   const [method, choose] = useState(methods[0])
   const [failed, setFailed] = useState(false)
   const free = hold.total_price_paise === 0
@@ -136,7 +136,7 @@ export default function Payment({ event, startsAt, email, heading, hold, clock, 
     <div className="pay-scroll">
       <div className="pay-layout">
         <div className="pay-main">
-          <BookingDetails event={event} startsAt={startsAt} hold={hold} edit={edit} busy={busy} />
+          <BookingDetails event={event} hold={hold} edit={edit} busy={busy} />
           {free ? <TicketDelivery email={email} />
             : <PaymentMethods method={method} choose={choose} busy={busy} simulate={!failed && simulate} />}
         </div>

@@ -48,7 +48,12 @@ function GeneralAdmission({ plan, choice, change, busy, onContinue, refresh, err
   </fieldset>
 }
 
-export default function Checkout({ event, email, now, onClose, onChanged }) {
+function scheduleNotice(previous, current) {
+  if (previous.venue === current.venue && previous.starts_at === current.starts_at) return ''
+  return 'The venue or start time changed. Review the new details before continuing.'
+}
+
+export default function Checkout({ event: listing, email, now, onClose, onChanged }) {
   const dialog = useRef(null)
   const heading = useRef(null)
   const [plan, setPlan] = useState(null)
@@ -58,10 +63,12 @@ export default function Checkout({ event, email, now, onClose, onChanged }) {
   const [uncertain, setUncertain] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState('loading')
-  const path = '/events/' + event.id
+  const schedule = hold ?? plan ?? listing
+  const event = { ...listing, venue: schedule.venue, starts_at: schedule.starts_at }
+  const path = '/events/' + listing.id
   const clock = hold && holdClock(hold, now - hold.receivedAt)
   const expired = clock === '0:00' && pending !== 'payment'
-  const started = Date.parse(plan?.starts_at || event.starts_at) <= now
+  const started = Date.parse(event.starts_at) <= now
   const picking = !hold && !booking && !uncertain && plan
   const showMap = picking && plan.mode === 'reserved'
   const reviewing = hold && !expired && !booking && !uncertain
@@ -80,6 +87,7 @@ export default function Checkout({ event, email, now, onClose, onChanged }) {
     try {
       const latest = await api(path + '/seats', { signal })
       if (signal?.aborted) return
+      setError(scheduleNotice(event, latest) || message)
       setPlan(latest)
       const active = latest.active_hold
       setHold(active ? { ...active, receivedAt: Date.now() } : null)
@@ -119,6 +127,7 @@ export default function Checkout({ event, email, now, onClose, onChanged }) {
         method: 'POST',
         body: { tickets: choice.tickets, seats: choice.seats, expected_unit_price_paise: price },
       })
+      setError(scheduleNotice(event, held))
       setHold({ ...held, receivedAt: Date.now() })
       setPending('')
     } catch (err) {
@@ -194,7 +203,7 @@ export default function Checkout({ event, email, now, onClose, onChanged }) {
       heading={heading} choice={choice} change={change} busy={!!pending}
       started={started} error={error} onContinue={reserve}
       refresh={() => refresh()} close={() => close()} />
-      : reviewing ? <Payment event={event} startsAt={plan.starts_at || event.starts_at} email={email}
+      : reviewing ? <Payment event={event} email={email}
         heading={heading} hold={hold} clock={clock} pending={pending} error={error}
         pay={pay} edit={() => edit()} close={() => close()} />
       : <div>
@@ -206,7 +215,7 @@ export default function Checkout({ event, email, now, onClose, onChanged }) {
         <img src={cover(event)} alt="" />
         <div>
           <strong>{event.name}</strong>
-          <p>{eventTime(plan?.starts_at || event.starts_at)} · {event.venue}</p>
+          <p>{eventTime(event.starts_at)} · {event.venue}</p>
         </div>
       </div>
       {booking || uncertain ? <div className="checkout-note">
