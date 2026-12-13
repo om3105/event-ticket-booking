@@ -99,6 +99,51 @@ def test_active_hold_counts_in_search_and_discovery(session):
     assert released["refresh_after_seconds"] is None
 
 
+@pytest.mark.parametrize("field", ["venue", "starts_at"])
+def test_schedule_edits_release_open_holds_but_preserve_confirmed_receipts(session, field):
+    http, user, admin = session
+    show = http.get("/api/events/search?name=Neon", headers=user).json()[0]
+    url = "/api/events/" + show["id"]
+    price = show["prices"]["VIP"]
+
+    def reserve(seat):
+        response = http.post(url + "/holds", headers=user, json={
+            "tickets": 1, "seats": [seat], "expected_unit_price_paise": price,
+        })
+        assert response.status_code == 201
+        return response.json()
+
+    def confirm(hold):
+        return http.post(url + "/book", headers=user, json={
+            "hold_id": hold["id"], "tickets": 1, "payment_method": "upi",
+            "expected_unit_price_paise": price,
+        })
+
+    sold = reserve("A1")
+    receipt = confirm(sold)
+    assert receipt.status_code == 201
+    pending = reserve("A2")
+    # Submitting the same schedule or editing the programme leaves the hold intact.
+    unchanged = {field: show[field], "language": "Marathi"}
+    assert http.put(url, headers=admin, json=unchanged).is_success
+    assert http.get(url + "/seats", headers=user).json()["active_hold"]["id"] == pending["id"]
+
+    later = datetime.fromisoformat(show["starts_at"]) + timedelta(days=1)
+    value = "New Hall, Mumbai" if field == "venue" else later.isoformat()
+    updated = http.put(url, headers=admin, json={field: value})
+    assert updated.status_code == 200
+    assert updated.json()["seats_available"] == show["seats_available"] - 1
+    assert confirm(pending).status_code == 404
+    assert confirm(sold).json()["id"] == receipt.json()["id"]
+    assert len(http.get("/api/bookings/me", headers=user).json()) == 1
+
+    plan = http.get(url + "/seats", headers=user).json()
+    assert plan["active_hold"] is None
+    assert plan[field] == value
+    fresh = reserve("A2")
+    assert fresh[field] == value
+    assert confirm(fresh).status_code == 201
+
 
 def test_removed_event_stays_in_history_but_loses_its_pass(session):
     http, user, admin = session
