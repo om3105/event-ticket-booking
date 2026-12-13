@@ -1,21 +1,13 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, CreditCard, Landmark, Minus, Plus, RotateCw,
-  Smartphone, TicketCheck, Timer, Users, X,
+  ArrowLeft, ArrowRight, CreditCard, Landmark, RotateCw,
+  Smartphone, TicketCheck, Timer, X,
 } from 'lucide-react'
 import { api } from './api'
 import { cover, eventTime, money } from './format'
-import { bestSeats, holdClock, seatRows } from './seating'
+import { bestSeats, holdClock, sectionsFor } from './seating'
+import { Venue, Quantity } from './Venue'
 import './checkout.css'
-
-function sectionsFor(seats) {
-  const sections = new Map()
-  for (const { section, price_paise, status } of seats) {
-    if (!sections.has(section)) sections.set(section, { name: section, price: price_paise, open: 0 })
-    if (status === 'available') sections.get(section).open++
-  }
-  return [...sections.values()]
-}
 
 function initialChoice(plan, previous) {
   const count = previous?.tickets || 1
@@ -30,143 +22,31 @@ function initialChoice(plan, previous) {
   return { tickets, seats, section: tier?.name, suggested: !retained }
 }
 
-function Quantity({ count, max, change }) {
-  return <div className="quantity">
-    <button type="button" aria-label="Remove ticket" disabled={count <= 1} onClick={() => change(count - 1)}>
-      <Minus size={16} />
-    </button>
-    <input aria-label="Ticket quantity" type="number" min={1} max={max} value={count} required
-      onChange={e => change(e.target.value === '' ? '' : Number(e.target.value))} />
-    <button type="button" aria-label="Add ticket" disabled={count >= max} onClick={() => change(Number(count) + 1)}>
-      <Plus size={16} />
-    </button>
-  </div>
-}
-
-const SeatMap = memo(function SeatMap({ inventory, choice, max, change }) {
-  const container = useRef(null)
-  const { section, seats, suggested } = choice
-  const rows = seatRows(inventory, section)
-  const buttons = rows.flat()
-  const first = buttons.find(seat => seats.includes(seat.id))
-    || buttons.find(seat => seat.status === 'available')
-  useEffect(() => {
-    if (!suggested) return
-    const list = container.current
-    const seat = list.querySelector('[aria-pressed=true]')
-    if (!seat) return
-    const { top, bottom } = list.getBoundingClientRect()
-    const box = seat.getBoundingClientRect()
-    if (box.top < top || box.bottom > bottom) list.scrollTop += box.top - top - list.clientHeight / 3
-  }, [seats, suggested])
-
-  function select(id) {
-    const selected = seats.includes(id)
-    const next = selected ? seats.filter(item => item !== id) : [...(suggested ? [] : seats), id]
-    if (next.length <= max) change({ section, seats: next, tickets: next.length || 1, suggested: false })
-  }
-
-  function navigate(e, seat) {
-    const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -10, ArrowDown: 10 }[e.key]
-    if (!offset) return
-    e.preventDefault()
-    for (let i = buttons.indexOf(seat) + offset; buttons[i]; i += offset) {
-      if (buttons[i].status === 'available') {
-        container.current.querySelectorAll('button')[i].focus()
-        return
-      }
-    }
-  }
-
-  return <div className="seating-plan">
-    <div className="stage" aria-hidden="true">
-      <svg viewBox="0 0 300 20" preserveAspectRatio="none">
-        <path d="M4 18 Q150 -10 296 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      </svg>
-      Stage
-    </div>
-    <div className="seat-rows" ref={container} key={section} role="group" aria-label={section + ' seats, use arrow keys to move'}>
-      {rows.map(row => <div className="seat-row" key={row[0].row}>
-        <b aria-hidden="true">{row[0].row}</b>
-        {row.map(seat => <button type="button" key={seat.id} className="seat"
-          data-status={seat.status} aria-label={'Seat ' + seat.id} aria-pressed={seats.includes(seat.id)}
-          aria-description={seat.status === 'available' ? money(seat.price_paise) : seat.status}
-          title={seat.id + ' · ' + (seat.status === 'available' ? money(seat.price_paise) : seat.status)}
-          disabled={seat.status !== 'available'} tabIndex={seat === first ? 0 : -1}
-          onClick={() => select(seat.id)} onKeyDown={e => navigate(e, seat)}>
-          {seat.number}
-        </button>)}
-        <b aria-hidden="true">{row[0].row}</b>
-      </div>)}
-    </div>
-    <div className="seat-key">
-      <span>Available</span><span>Selected</span><span>Held</span><span>Booked</span>
-    </div>
-  </div>
-})
-
-function Selection({ plan, choice, change, busy, onContinue, refresh, error, started }) {
-  const reserved = plan.mode === 'reserved'
-  const sections = sectionsFor(plan.seats)
-  const { section, seats, tickets, suggested } = choice
-  const tier = sections.find(item => item.name === section)
-  const price = tier?.price ?? plan.price_paise
-  const max = reserved ? Math.min(tier?.open || 0, 10) : plan.available
-  const valid = Number.isInteger(tickets) && tickets >= 1 && tickets <= max
-  const picked = !reserved || seats.length === tickets
-  const split = reserved && valid && suggested && !picked
-  function suggest(count, name = section, allowSplit = false) {
-    const selection = reserved ? bestSeats(plan.seats, name, count, allowSplit) : []
-    change({ section: name, tickets: count, seats: selection, suggested: true })
-  }
-
-  return <fieldset disabled={busy} className={'choice-layout' + (reserved ? ' with-map' : '')}>
-    {reserved && <div className="choice-map">
-      <div role="group" aria-label="Ticket category" className="seat-categories">
-        {sections.map(item => <button key={item.name} type="button"
-          aria-label={item.name} aria-pressed={item.name === section} disabled={!item.open}
-          onClick={() => suggest(Math.min(item.open, valid ? tickets : 1), item.name)}>
-          <b>{item.name}</b>
-          <span>{item.open ? money(item.price) : 'Sold out'}</span>
-        </button>)}
-      </div>
-      <SeatMap inventory={plan.seats} choice={choice} max={max} change={change} />
-    </div>}
-    <div className="choice-controls">
-      <div className="order-line">
-        <div className="ticket-stock">
-          <div><strong>Tickets</strong><p className="muted">{tier?.open ?? plan.available} available</p></div>
-          <button className="checkout-refresh" onClick={refresh} title="Refresh availability" aria-label="Refresh availability">
-            <RotateCw size={16} />
-          </button>
-        </div>
-        <Quantity count={tickets} max={max} change={suggest} />
-      </div>
-      {reserved && <>
-        <button className="button secondary suggest-seats" disabled={!valid} onClick={() => suggest(tickets, section, split)}>
-          <Users size={17} />{split ? 'Allow split seating' : 'Find seats together'}
+function GeneralAdmission({ plan, choice, change, busy, onContinue, refresh, error, started }) {
+  const { tickets } = choice
+  const price = plan.price_paise
+  const valid = Number.isInteger(tickets) && tickets >= 1 && tickets <= plan.available
+  return <fieldset disabled={busy} className="choice-controls">
+    <div className="order-line">
+      <div className="ticket-stock">
+        <div><strong>Tickets</strong><p className="muted">{plan.available} available</p></div>
+        <button className="checkout-refresh" onClick={refresh} title="Refresh availability" aria-label="Refresh availability">
+          <RotateCw size={16} />
         </button>
-        <p className="choice-hint muted">{split ? 'No adjacent seats left for this group. Allow separate seats or try another section.'
-          : 'Tap seats to pick your own. Up to 10 per booking.'}</p>
-      </>}
-      <div className="choice-recap" aria-live="polite">
-        {reserved && <div className="order-line selection-list">
-          <span>{suggested ? 'Suggested' : 'Selected'}</span>
-          <strong>{seats.join(', ') || 'Pick your seats'}</strong>
-        </div>}
-        <div className="order-line">
-          <span className="muted">{valid ? tickets + ' × ' : ''}{money(price)}</span>
-          <strong className="order-total">{valid && picked ? money(tickets * price) : '—'}</strong>
-        </div>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!valid && max > 0 && <p className="error" role="alert">Choose a whole number from 1 to {max}.</p>}
-      {!max || started
-        ? <p role="status">{started ? 'This event has started.' : 'No tickets available.'}</p>
-        : <button className="button primary" disabled={!valid || !picked} onClick={() => onContinue(price)}>
-          {busy ? 'Holding tickets…' : 'Continue'}<ArrowRight size={17} />
-        </button>}
+      <Quantity count={tickets} max={plan.available} change={count => change({ tickets: count, seats: [] })} />
     </div>
+    <div className="choice-recap order-line" aria-live="polite">
+      <span className="muted">{valid ? tickets + ' × ' : ''}{money(price)}</span>
+      <strong className="order-total">{valid ? money(tickets * price) : '—'}</strong>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+    {!valid && plan.available > 0 && <p className="error" role="alert">Choose a whole number from 1 to {plan.available}.</p>}
+    {!plan.available || started
+      ? <p role="status">{started ? 'This event has started.' : 'No tickets available.'}</p>
+      : <button className="button primary" disabled={!valid} onClick={() => onContinue(price)}>
+        {busy ? 'Holding tickets…' : 'Continue'}<ArrowRight size={17} />
+      </button>}
   </fieldset>
 }
 
@@ -228,10 +108,10 @@ export default function Checkout({ event, now, onClose, onChanged }) {
   const expired = clock === '0:00' && pending !== 'payment'
   const started = Date.parse(plan?.starts_at || event.starts_at) <= now
   const picking = !hold && !booking && !uncertain && plan
-  const wide = picking && plan.mode === 'reserved'
+  const showMap = picking && plan.mode === 'reserved'
   const title = booking ? 'Booking confirmed' : uncertain ? 'Check your booking'
     : hold ? expired ? 'Hold expired' : 'Review booking'
-    : !plan ? 'Book tickets' : wide ? 'Choose seats' : 'General admission'
+    : !plan ? 'Book tickets' : showMap ? 'Choose seats' : 'General admission'
 
   const change = useCallback(next => {
     setChoice(next)
@@ -351,10 +231,13 @@ export default function Checkout({ event, now, onClose, onChanged }) {
     if (viewBookings) location.hash = 'bookings'
   }
 
-  return <dialog ref={dialog} className={'checkout' + (wide ? ' checkout-wide' : '')} aria-labelledby="checkout-title"
+  return <dialog ref={dialog} className={showMap ? 'checkout venue' : 'checkout'} aria-labelledby="checkout-title"
     onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === dialog.current) close() }}>
-    <div>
+    {showMap ? <Venue event={event} plan={plan}
+      heading={heading} choice={choice} change={change} busy={!!pending}
+      started={started} error={error} onContinue={reserve}
+      refresh={() => refresh()} close={() => close()} /> : <div>
       <header className="checkout-header">
         {hold && !booking && !uncertain && !expired && <button className="icon-button"
           aria-label="Edit selection" disabled={!!pending} onClick={() => edit()}><ArrowLeft size={18} /></button>}
@@ -385,12 +268,12 @@ export default function Checkout({ event, now, onClose, onChanged }) {
         <p role="alert">Your tickets have been released. Check availability to try again.</p>
         <button className="button primary" disabled={!!pending} onClick={() => edit()}>Choose again</button>
       </div> : hold ? <Review hold={hold} clock={clock} pay={pay} pending={pending} error={error} />
-        : plan ? <Selection plan={plan} choice={choice} busy={!!pending} onContinue={reserve} started={started}
+        : plan ? <GeneralAdmission plan={plan} choice={choice} busy={!!pending} onContinue={reserve} started={started}
           refresh={() => refresh()} error={error} change={change} />
         : <div className="checkout-note">{pending ? <p role="status">Checking availability…</p> : <>
           <p role="alert" className="error">{error}</p>
           <button className="button secondary" onClick={() => refresh()}>Refresh availability</button>
         </>}</div>}
-    </div>
+    </div>}
   </dialog>
 }

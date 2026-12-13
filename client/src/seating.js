@@ -1,3 +1,12 @@
+export function sectionsFor(seats) {
+  const sections = new Map()
+  for (const { section, price_paise, status } of seats) {
+    if (!sections.has(section)) sections.set(section, { name: section, price: price_paise, open: 0 })
+    if (status === 'available') sections.get(section).open++
+  }
+  return [...sections.values()]
+}
+
 export function seatRows(seats, section) {
   const rows = new Map()
   for (const seat of seats) {
