@@ -1,3 +1,4 @@
+import ThemeButton from './ThemeButton'
 import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { api, setToken } from './api'
@@ -50,7 +51,7 @@ export default function Auth({ onLogin, notice }) {
     <main className="auth">
       <GigPoster />
       <section className="auth-panel">
-        <Logo />
+        <div className="flex w-full items-center justify-between"><Logo /><ThemeButton /></div>
         <div className="auth-form">
           <h1 className="page-title">{register ? 'Create account' : 'Welcome back'}</h1>
           <p className="muted mt-2 mb-8">{register ? 'Find live events and keep your tickets in one place.' : 'Sign in to book events and manage your tickets.'}</p>

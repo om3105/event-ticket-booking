@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
-import { bookingBlock, cover, eventTime, money, searchQuery } from './format'
+import { bookingBlock, cover, eventTime, searchQuery } from './format'
 import { Modal, Problem } from './ui'
-import { BookDialog } from './Tickets'
+import { EventCard, Price, SaveButton } from './EventCard'
+import Checkout from './Checkout'
+import EventDetails from './EventDetails'
 import { useResource } from './useResource'
 
-function Featured({ events, select }) {
+function Featured({ events, select, onChanged }) {
   const [slide, setSlide] = useState(0)
   const index = slide % events.length
   const event = events[index]
@@ -15,16 +17,20 @@ function Featured({ events, select }) {
     <section className="spotlight" aria-label="Featured events">
       <div className="feature-copy" aria-live="polite">
         <span className="eyebrow"><span className="spark" aria-hidden="true">✳</span> Featured event</span>
-        <h2 className={event.name.length > 17 ? 'long' : ''}>{event.name}</h2>
+        <h2 className={event.name.length > 17 ? 'long' : ''}><a href={'#event/' + event.id}>{event.name}</a></h2>
         <div className="feature-detail"><CalendarDays size={17} />{eventTime(event.starts_at)}</div>
         <div className="feature-detail"><MapPin size={17} />{event.venue}</div>
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button className="button paper" onClick={() => select(event)}>Book tickets <ArrowUpRight size={18} /></button>
-          <strong className="text-lg">{money(event.price_paise)}</strong>
+          <button className="button paper" onClick={() => select(event)}>{event.has_hold ? 'Resume checkout' : 'Book tickets'} <ArrowUpRight size={18} /></button>
+          <a className="show-link" href={'#event/' + event.id}>Details</a>
+          <strong className="text-lg"><Price event={event} /></strong>
         </div>
       </div>
       <div className="feature-photo">
-        <img src={cover(event)} alt="" fetchPriority="high" />
+        <a href={'#event/' + event.id} aria-label={'Explore ' + event.name}>
+          <img src={cover(event)} alt="" fetchPriority="high" />
+        </a>
+        <SaveButton event={event} onChanged={onChanged} />
         {count > 1 && <div className="slide-control">
           <button aria-label="Previous featured event" onClick={() => step(-1)}><ChevronLeft size={19} /></button>
           <span>0{index + 1} / 0{count}</span>
@@ -64,41 +70,31 @@ function FilterDialog({ current, close, apply }) {
   )
 }
 
-function EventCard({ event, now, select }) {
-  const blocked = bookingBlock(event, now)
-  const date = new Date(event.starts_at)
-  return (
-    <article className="event">
-      <div className="event-image">
-        <img src={event.code === 'NEON' ? '/photos/dj.jpg' : cover(event)} alt="" loading="lazy" />
-        <time className="date-stamp" dateTime={event.starts_at}>
-          <strong>{date.getDate()}</strong>
-          {date.toLocaleDateString('en-IN', { month: 'short' })}
-        </time>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="eyebrow wrap-anywhere">{event.category}</span>
-        {!blocked && event.seats_available <= 5 && <span className="last-seats">Only {event.seats_available} left</span>}
-      </div>
-      <h3>{event.name}</h3>
-      <p className="detail"><CalendarDays />{eventTime(event.starts_at)}</p>
-      <p className="detail"><MapPin />{event.venue}</p>
-      <div className="mt-auto flex items-center justify-between pt-4">
-        <strong className="text-lg tracking-tight">{money(event.price_paise)}</strong>
-        <button className="button book" disabled={!!blocked} onClick={() => select(event)}>
-          {blocked || 'Book'}{!blocked && <ArrowUpRight size={16} />}
-        </button>
-      </div>
-    </article>
-  )
+export default function Discover({ events, now, onChanged, version, savedOnly, eventId }) {
+  const [selected, setSelected] = useState(null)
+  const props = { now, onChanged, select: setSelected }
+  const event = events.find(item => item.id === eventId)
+  const saved = events.filter(item => item.saved)
+  return <>
+    {eventId ? event ? <EventDetails key={eventId} event={event} events={events} {...props} />
+      : <div className="empty"><h1>Event no longer available</h1><a className="link" href="#discover">Back to events</a></div>
+      : savedOnly ? <>
+        <h1 className="page-title mb-7">Saved events</h1>
+        {!saved.length && <div className="empty">
+          <h2>No saved events yet</h2><p>Tap the heart on an event to keep it here.</p>
+          <a className="button primary" href="#discover">Explore events</a>
+        </div>}
+        <div className="event-grid">{saved.map(item => <EventCard key={item.id} event={item} {...props} />)}</div>
+      </> : <Listings events={events} version={version} {...props} />}
+    {selected && <Checkout event={selected} now={now} onClose={() => setSelected(null)} onChanged={onChanged} />}
+  </>
 }
 
-export default function Discover({ events, now, onChanged, version }) {
+function Listings({ events, now, onChanged, version, select }) {
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [filters, setFilters] = useState({})
   const [filterOpen, setFilterOpen] = useState(false)
-  const [selected, setSelected] = useState(null)
   const query = searchQuery({ ...filters, name, category })
   const result = useResource(query ? '/events/search?' + query : null, version, name ? 250 : 0)
   const listing = query ? result.data : events
@@ -112,7 +108,7 @@ export default function Discover({ events, now, onChanged, version }) {
   }
   return (
     <>
-      {!query && feature.length > 0 && <Featured events={feature} select={setSelected} />}
+      {!query && feature.length > 0 && <Featured events={feature} select={select} onChanged={onChanged} />}
       <div className="discover-tools">
         <h1 className="page-title">Upcoming events</h1>
         <div className="search-tools">
@@ -139,13 +135,12 @@ export default function Discover({ events, now, onChanged, version }) {
           <p>{query ? 'Try a different search or clear the filters.' : 'Check back soon for new dates.'}</p>
         </div>
         : <div className="event-grid">
-          {listing.map(event => <EventCard key={event.id} event={event} now={now} select={setSelected} />)}
+          {listing.map(event => <EventCard key={event.id} event={event} now={now} select={select} onChanged={onChanged} />)}
         </div>}
       {filterOpen && <FilterDialog current={filters} close={() => setFilterOpen(false)} apply={values => {
         setFilters(values)
         setFilterOpen(false)
       }} />}
-      {selected && <BookDialog event={selected} now={now} onClose={() => setSelected(null)} onChanged={onChanged} />}
     </>
   )
 }

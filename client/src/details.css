@@ -1,0 +1,209 @@
+.event-details {
+  --show-accent: var(--brand, var(--blue));
+  overflow-wrap: anywhere;
+}
+
+.show-tools, .show-tools > a, .show-tools > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.show-tools {
+  margin: -8px 0 20px;
+  gap: 16px;
+  font-size: .91rem;
+  font-weight: 650;
+}
+
+.show-tools > a { margin-right: auto; }
+.show-tools > a, .show-tools > button { min-height: 42px; }
+.show-tools > a:hover, .show-tools > button:hover { color: var(--show-accent); }
+.show-tools > div { position: relative; width: 38px; height: 38px; }
+.show-tools > div > button { position: static; border: 1px solid var(--line); }
+.show-tools .save-error {
+  inset: calc(100% + 6px) 0 auto auto;
+  width: min(80vw, 20rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  z-index: 1;
+}
+
+.show-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(20rem, 31%, 24rem);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  column-gap: clamp(28px, 4vw, 64px);
+}
+
+.show-art { position: relative; }
+.show-art img {
+  width: 100%;
+  aspect-ratio: 2.12;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.show-art .eyebrow {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 82%;
+  padding: 8px 13px;
+  color: #191a1b;
+  background: var(--lime);
+  border-radius: 4px;
+  letter-spacing: .1em;
+}
+.show-art .eyebrow span { font-size: 1.25rem; line-height: .85; }
+
+.show-bill h1 {
+  margin-top: 26px;
+  font: 400 clamp(3rem, 5.5vw, 5rem) / 1.09 Anton, Impact, sans-serif;
+  letter-spacing: -.016em;
+  text-transform: uppercase;
+}
+
+.show-bill h1.long { font-size: clamp(2rem, 3.5vw, 3.5rem); }
+.show-artist { margin-top: 10px; font-size: clamp(1.1rem, 1.6vw, 1.4rem); font-weight: 660; letter-spacing: -.03em; }
+.show-artist span { color: var(--muted); font-weight: 450; }
+
+.show-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-top: 18px;
+  font-size: .93rem;
+  font-weight: 550;
+}
+
+.show-facts li { display: inline-flex; align-items: center; gap: 8px; }
+.show-facts svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--muted); }
+.show-about, .show-more { border-top: 1px solid var(--line); }
+.show-about { margin-top: 28px; padding-top: 24px; }
+.show-about h2, .show-more h2, .show-stock h2 { font-size: 1.4rem; font-weight: 740; letter-spacing: -.045em; }
+.show-about p { margin-top: 10px; max-width: 68ch; line-height: 1.65; white-space: pre-line; }
+.show-more { margin-top: clamp(32px, 5vw, 72px); padding-top: 30px; }
+.show-more h2 { font-size: clamp(1.45rem, 2vw, 1.9rem); margin-bottom: 22px; }
+
+.ticket-panel {
+  --stub-pad: clamp(20px, 2vw, 28px);
+  position: sticky;
+  top: 24px;
+  grid-area: 1 / 2 / 3 / 3;
+  overflow: hidden;
+  background: var(--surface, white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.show-schedule, .ticket-prices { padding: var(--stub-pad); }
+.show-schedule { display: grid; gap: 22px; }
+.show-schedule time, .show-venue {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  font-size: .92rem;
+  font-weight: 530;
+}
+
+.show-schedule strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  margin-bottom: 4px;
+}
+
+.show-date {
+  padding: 8px 0;
+  border-radius: 9px;
+  text-align: center;
+  background: #304bdf;
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.show-date strong { font-size: 1.65rem; line-height: 1; }
+.show-venue > svg { justify-self: center; color: var(--show-accent); }
+.show-venue .link { display: inline-flex; align-items: center; gap: 3px; font-size: .84rem; }
+
+.ticket-prices { position: relative; border-top: 2px dashed var(--line); }
+.ticket-prices::before, .ticket-prices::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.ticket-prices::before { left: -13px; }
+.ticket-prices::after { right: -13px; }
+
+.show-stock, .ticket-prices dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.show-stock span { color: var(--muted); font-size: .83rem; font-weight: 560; }
+.ticket-prices dl { display: grid; margin-top: 12px; gap: 10px; font-size: .94rem; }
+.ticket-prices dd { font-weight: 680; font-variant-numeric: tabular-nums; }
+.show-book { margin-top: 24px; }
+.show-book > div { display: none; }
+.show-book .button { width: 100%; min-height: 50px; font-size: 1rem; }
+.ticket-prices > p { margin-top: 14px; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+
+@media (max-height: 600px) {
+  .ticket-panel { position: static; }
+}
+
+@media (max-width: 850px) {
+  html:has(.event-details) { scroll-padding-bottom: 96px; }
+  .event-details { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .show-layout { display: block; }
+  .show-bill h1 { font-size: clamp(2.4rem, 8.3vw, 4rem); margin-top: 20px; }
+  .show-facts { gap: 8px 16px; margin-top: 12px; font-size: .88rem; }
+  .ticket-panel { position: static; margin-top: 24px; }
+  .show-schedule { gap: 16px; }
+  .show-book {
+    position: fixed;
+    z-index: 5;
+    bottom: 0;
+    inset-inline: 0;
+    background: var(--surface, white);
+    border-top: 1px solid var(--line);
+    padding: 12px max(18px, 4vw) calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .show-book > div { display: grid; font-size: .78rem; color: var(--muted); }
+  .show-book strong { font-size: 1.2rem; line-height: 1.2; color: var(--ink); }
+  .show-book .button { width: auto; flex: 0 1 58%; min-height: 48px; }
+}
+
+@media (max-width: 540px) {
+  .show-tools { margin-bottom: 12px; gap: 10px; }
+  .show-tools > button { justify-content: center; width: 38px; }
+  .show-tools > button span { display: none; }
+  .show-art img { aspect-ratio: 1.7; border-radius: 12px; }
+  .show-art .eyebrow { left: 12px; bottom: 12px; padding: 6px 10px; }
+  .show-about { border-top: none; padding-top: 0; }
+  .show-book .button { font-size: .93rem; }
+}

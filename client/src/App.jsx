@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ChevronDown, LogOut, X } from 'lucide-react'
 import Auth from './Auth'
+import ThemeButton from './ThemeButton'
 import Discover from './Discover'
 import { Bookings } from './Tickets'
 import Admin from './Admin'
@@ -22,7 +23,7 @@ function Header({ user, page, signOut }) {
       document.removeEventListener('keydown', close)
     }
   }, [])
-  const tabs = [['discover', 'Discover'], ['bookings', 'My bookings']]
+  const tabs = [['discover', 'Discover'], ['saved', 'Saved'], ['bookings', 'My bookings']]
   if (user.role === 'admin') tabs.push(['admin', 'Manage events'])
   return (
     <header className="topbar">
@@ -32,7 +33,9 @@ function Header({ user, page, signOut }) {
           {tabs.map(([target, title]) => <a key={target} href={'#' + target}
             aria-current={page === target ? 'page' : undefined}>{title}</a>)}
         </nav>
-        <div ref={profile} className="relative">
+        <div className="flex items-center gap-3">
+          <ThemeButton />
+          <div ref={profile} className="relative">
           <button className="account" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen(!open)}>
             <span className="avatar">{user.email[0].toUpperCase()}</span>
             <span className="hidden max-w-35 truncate capitalize sm:block">{user.email.split('@')[0]}</span>
@@ -42,6 +45,7 @@ function Header({ user, page, signOut }) {
             <div className="wrap-anywhere border-b border-black/10 px-3 py-3 text-sm">{user.email}</div>
             <button onClick={signOut}><LogOut size={16} /> Sign out</button>
           </div>}
+          </div>
         </div>
       </div>
     </header>
@@ -53,7 +57,9 @@ function Workspace({ user, signOut }) {
   const [version, setVersion] = useState(0)
   const [toast, setToast] = useState(null)
   const [now, setNow] = useState(Date.now)
-  const page = route === '#admin' && user.role === 'admin' ? 'admin' : route === '#bookings' ? 'bookings' : 'discover'
+  const page = route === '#admin' && user.role === 'admin' ? 'admin'
+    : route === '#bookings' ? 'bookings' : route === '#saved' ? 'saved' : 'discover'
+  const eventId = route.startsWith('#event/') ? route.slice(7) : null
   const resource = useResource(page === 'bookings' ? '/bookings/me' : '/events', version)
 
   function refresh(message) {
@@ -99,9 +105,9 @@ function Workspace({ user, signOut }) {
         </div>}
         {loading ? <p className="empty" role="status">Loading…</p>
           : resource.error && !resource.data ? <Problem error={resource.error} retry={() => refresh()} />
-          : page === 'admin' ? <Admin events={resource.data} {...props} />
+          : page === 'admin' ? <Admin version={version} events={resource.data} {...props} />
           : page === 'bookings' ? <Bookings bookings={resource.data} {...props} />
-          : <Discover events={resource.data} version={version} {...props} />}
+          : <Discover key={route} eventId={eventId} savedOnly={page === 'saved'} events={resource.data} version={version} {...props} />}
       </main>
       {toast && <div role="status" className="toast">
         <CheckCircle2 size={19} />{toast.message}
