@@ -61,7 +61,27 @@ test('mobile zoom and fit keep the chosen seat and booking controls accessible',
   await expect(button(map, 'Seat A1')).toBeInViewport()
   await expect(button(map, 'Seat R10')).toBeInViewport()
   await expect(button(map, 'Continue')).toBeInViewport()
+  for (const [width, height] of [[1366, 768], [320, 568], [667, 375]]) {
+    await page.setViewportSize({ width, height })
+    await expect(button(map, 'Seat A1')).toBeInViewport()
+    await expect(button(map, 'Seat R10')).toBeInViewport()
+    await expect(button(map, 'Continue')).toBeInViewport()
+    await expect(seat).toHaveAttribute('aria-pressed', 'true')
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await button(map, 'Close').click()
   await expect(map).toHaveCount(0)
+})
+
+test('a five-person suggestion asks before splitting across an aisle', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const map = await openVenue(page, 'venue-group@example.test')
+  await map.getByLabel('Ticket quantity').fill('5')
+  await expect(button(map, 'Continue')).toBeDisabled()
+  await expect(map.getByRole('alert')).toContainText('No adjacent seats')
+  await button(map, 'Allow split seating').click()
+  await expect(map.getByRole('button', { name: /^Seat [A-R]\d+$/, pressed: true })).toHaveCount(5)
+  await expect(map).toContainText('₹7,495')
+  await expect(button(map, 'Continue')).toBeEnabled()
+  await button(map, 'Close').click()
 })
