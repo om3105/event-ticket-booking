@@ -14,7 +14,7 @@ The browser keeps a one-hour bearer token in `sessionStorage` and calls `GET /ap
 
 ## Time and money
 
-- The API stores UTC timestamps with second precision. The UI uses the browser's time zone and includes the entire last day of a date filter.
+- The API stores UTC timestamps with second precision. The UI uses the browser's time zone and includes the entire last day of a date filter. Both date fields accept years 0001 to 9999. Invalid dates stay in the form so the buyer can correct them without clearing other filters.
 - Prices are integer paise. The UI displays rupees, including fractional prices. A zero price means the event is free.
 - Each booking stores the unit price and total at confirmation. Later edits to the event price leave those amounts intact.
 - The browser sends the price it displayed as `expected_unit_price_paise`. The server compares it with the stored price inside the booking transaction. A mismatch returns HTTP 409 without reserving any seats. The buyer sees the updated total before confirming again. API clients that omit the optional field book at the current price.
@@ -32,6 +32,8 @@ Event codes are unique and normalized to uppercase. Deleting an event hides it f
 The full-screen plan shows all price sections together. A full row has ten seats with two aisles, leaving four seats in the centre and three on each side. A shorter final row stays together. The map and the seat finder use the same aisle positions. Each booking covers one price section. Tapping a seat in another section starts a new selection and updates the price. Standard uses the base price, Gold adds 25% and VIP adds 50%, rounded to the nearest paisa. The first increase in capacity records the existing layout size so additional rows keep the original prices stable. The map supports 2,000 seats and up to ten in one numbered booking. General admission uses a quantity.
 
 A hold expires at the earlier of the start time and five minutes after selection. The list, search and checkout subtract open holds from stored inventory. Each query ignores expired holds, even if no cleanup job runs. The server returns the delay to the next release so the browser can refresh. Closing checkout releases the hold. Reloading the page lets the same account resume.
+
+If an organiser changes the venue or start time, the update releases that event’s unconfirmed holds in the same transaction. An old confirmation can no longer reserve a ticket. The seat plan and the hold each return the current venue and start time, so the buyer can review the updated details. Edits to other programme fields leave the holds in place.
 
 A confirmed hold points to its booking. Retrying the same confirmation returns the stored receipt. Simulated payment failures never submit a booking. The original quantity-only API remains available and respects other buyers’ holds.
 

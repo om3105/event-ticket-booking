@@ -1,13 +1,15 @@
 # Frontrow test report
 
-Verified on 13 December 2026 from a fresh GitHub checkout at [4f85bcf](https://github.com/om3105/event-ticket-booking/commit/4f85bcf). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+Verified on 13 December 2026 from a fresh GitHub checkout at [42fef9e](https://github.com/om3105/event-ticket-booking/commit/42fef9e). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
 
 | Check | Directory | Command | Result |
 | --- | --- | --- | --- |
-| API and business rules | `server` | `uv run --locked pytest -q` | 83 passed |
-| Frontend rules | `client` | `npm test` | 13 passed |
-| Browser journeys | `client` | `PW_CHANNEL=chrome npm run test:e2e` | 18 passed |
+| API and business rules | `server` | `uv run --locked pytest -q` | 85 passed |
+| Frontend rules | `client` | `npm test` | 15 passed |
+| Browser journeys | `client` | `PW_CHANNEL=chrome npm run test:e2e` | 21 passed |
 | Production build | `client` | `npm run build` | Passed |
+
+The backend tests reached 92% combined statement and branch coverage for `server/app`. To repeat the measurement from `server/`, run `uv run --locked --with coverage python -m coverage run --branch --source=app -m pytest -q` followed by `uv run --locked --with coverage python -m coverage report`.
 
 The generated JavaScript, CSS, fonts and HTML matched the files staged for Vercel byte for byte. The backend suite also reported five passing subtests and one Starlette warning about the deprecated use of `httpx` in its test client. The warning did not affect the results.
 
@@ -34,6 +36,9 @@ The generated JavaScript, CSS, fonts and HTML matched the files staged for Verce
 | Admission and exports | Booked two free tickets, decoded the QR, checked the PDF and calendar, admitted both guests and rejected the second scan. Confirmed the organiser totals and removed the cancellation option. |
 | Saved events | Reopened event details in dark mode, checked the directions link and removed the saved event on a phone-sized screen. |
 | Slow confirmation | Withheld a successful server reply. After ten seconds the recovery button reused the original hold ID. Booking history showed one purchase. |
+| [Date filters](../client/e2e/date-filters.spec.js) | Both fields rejected a five-digit year. After correcting the dates, the buyer could search with the same venue and no browser errors. |
+| [Venue changed](../client/e2e/schedule.spec.js) | The original hold became invalid when an admin moved a show. The buyer reviewed the new venue before placing one booking. |
+| Start time changed | An admin rescheduled the show without changing the venue or price. The seat became available again and the buyer had to review the new date and time. |
 | [Payment review](../client/e2e/payment.spec.js) | Expanded the VIP ticket line to verify ₹2,248.50 per seat, ₹4,497 in total and zero additional charges. Changed methods without entering payment details and reopened the same two seats. |
 | Small phone checkout | At 320×568, changed the general admission quantity to two and checked the ₹1,798 bill and buyer account. The confirm button stayed visible while scrolling. |
 | [Whole venue](../client/e2e/venue.spec.js) | Displayed 180 seats, switched from Standard to VIP by tapping A1 and A2 and kept both seats after editing the hold. |
@@ -43,6 +48,8 @@ The generated JavaScript, CSS, fonts and HTML matched the files staged for Verce
 The browser suite uses one Chrome worker and the Asia/Kolkata time zone. Mobile checks use a resized viewport. Physical devices, other browser engines and production load were outside this run.
 
 ## Live verification
+
+On the current release, both date fields rejected year 10000 and accepted corrections without dropping the venue filter. A browser test supplied a stale venue and start time only in its local copy of a seat plan. The live hold returned the current details and checkout displayed the change notice. Editing released the seat and restored availability to 177. The tests that actually moved and rescheduled events ran against an isolated database.
 
 A production browser run stalled while waiting for a booking acknowledgement. This prompted the slow-confirmation regression test above. On the [hosted checkout](https://frontrow-events-om3105.vercel.app/), a signed-in test buyer opened the event, saved and removed it, searched, held a seat, retried a simulated decline and received confirmation. The booking survived a reload. The ticket PDF and calendar downloaded successfully. Neon Nights showed 180 available seats before booking, 179 after booking and 180 after cancellation.
 
