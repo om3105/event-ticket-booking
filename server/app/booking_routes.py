@@ -128,7 +128,7 @@ def my_bookings(connection: Connection, user: CurrentUser) -> list[dict]:
         SELECT
             b.id, b.user_id, b.event_id, b.tickets, b.unit_price_paise,
             b.total_price_paise, b.booked_at, b.status, b.cancelled_at,
-            e.code AS event_code, e.name AS event_name, e.venue,
+            e.code AS event_code, e.name AS event_name, e.venue, e.deleted_at IS NOT NULL AS event_removed,
             e.category, e.starts_at, COALESCE(h.seats, '[]') AS seats,
             COALESCE(h.tier, 'General') AS section, h.payment_method, c.checked_at,
             COALESCE(d.duration_minutes, 120) AS duration_minutes

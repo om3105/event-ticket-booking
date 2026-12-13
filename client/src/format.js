@@ -18,11 +18,11 @@ export const eventTime = iso => dateLabel(iso) + ' · ' + timeLabel(iso)
 
 export function bookingBlock(event, now) {
   if (Date.parse(event.starts_at) <= now) return 'Started'
-  return event.seats_available > 0 ? '' : 'Sold out'
+  return event.seats_available > 0 || event.has_hold ? '' : 'Sold out'
 }
 
 export const canCancel = (booking, now) =>
-  booking.status === 'confirmed' && Date.parse(booking.starts_at) > now
+  booking.status === 'confirmed' && !booking.checked_at && Date.parse(booking.starts_at) > now
 
 export function searchQuery(filters) {
   const params = new URLSearchParams()
