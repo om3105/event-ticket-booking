@@ -6,6 +6,7 @@ The sample listings use photos under the [Unsplash License](https://unsplash.com
 
 | File | Photographer and original photo |
 | --- | --- |
+| `dj.jpg` | [Nereid Ndreu](https://unsplash.com/photos/a-dj-mixing-music-in-a-dark-room-rM7fy-9AE64) |
 | `neon.jpg` | [Hanny Naibaho](https://unsplash.com/photos/group-of-people-raising-there-hands-in-concert-aWXVxy8BSzc) |
 | `laugh.jpg` | [Bogomil Mihaylov](https://unsplash.com/photos/a-microphone-that-is-sitting-on-a-stand-ekHSHvgr27k) |
 | `clay.jpg` | [Earl Wilcox](https://unsplash.com/photos/person-holding-round-brown-wooden-plate-88DYIsFhuSs) |

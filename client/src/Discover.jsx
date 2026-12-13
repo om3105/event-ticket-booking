@@ -70,7 +70,7 @@ function EventCard({ event, now, select }) {
   return (
     <article className="event">
       <div className="event-image">
-        <img src={cover(event)} alt="" loading="lazy" />
+        <img src={event.code === 'NEON' ? '/photos/dj.jpg' : cover(event)} alt="" loading="lazy" />
         <time className="date-stamp" dateTime={event.starts_at}>
           <strong>{date.getDate()}</strong>
           {date.toLocaleDateString('en-IN', { month: 'short' })}
