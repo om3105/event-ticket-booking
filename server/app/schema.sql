@@ -45,3 +45,43 @@ CREATE INDEX IF NOT EXISTS idx_events_upcoming
     ON events (deleted_at, starts_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_user
     ON bookings (user_id, booked_at DESC);
+
+CREATE TABLE IF NOT EXISTS event_details (
+    event_id TEXT PRIMARY KEY REFERENCES events(id),
+    seating TEXT CHECK (seating IN ('reserved', 'general')),
+    description TEXT,
+    performer TEXT,
+    language TEXT,
+    duration_minutes INTEGER,
+    age_limit TEXT
+);
+
+CREATE TABLE IF NOT EXISTS saved_events (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    event_id TEXT NOT NULL REFERENCES events(id),
+    PRIMARY KEY (user_id, event_id)
+);
+
+CREATE TABLE IF NOT EXISTS seat_holds (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    event_id TEXT NOT NULL REFERENCES events(id),
+    tickets INTEGER NOT NULL CHECK (tickets >= 1),
+    seats TEXT NOT NULL,
+    tier TEXT NOT NULL CHECK (tier IN ('VIP', 'Gold', 'Standard', 'General')),
+    unit_price_paise INTEGER NOT NULL CHECK (unit_price_paise >= 0),
+    expires_at TEXT NOT NULL,
+    booking_id TEXT UNIQUE REFERENCES bookings(id),
+    payment_method TEXT CHECK (payment_method IN ('upi', 'card', 'netbanking', 'free'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_holds_event
+    ON seat_holds (event_id, booking_id, expires_at);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_hold_per_user_event
+    ON seat_holds (user_id, event_id) WHERE booking_id IS NULL;
+
+CREATE TABLE IF NOT EXISTS check_ins (
+    booking_id TEXT PRIMARY KEY REFERENCES bookings(id),
+    checked_at TEXT NOT NULL,
+    checked_by TEXT NOT NULL REFERENCES users(id)
+);
