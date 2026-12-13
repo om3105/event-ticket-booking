@@ -125,13 +125,15 @@ def _listings(connection, user_id, where, values):
                d.description, d.performer, d.language, d.duration_minutes, d.age_limit,
                COALESCE((SELECT SUM(h.tickets) FROM seat_holds h WHERE h.event_id=e.id
                          AND h.booking_id IS NULL AND h.expires_at > ?), 0) AS held,
+               (SELECT unixepoch(MIN(h.expires_at)) - unixepoch(?) FROM seat_holds h
+                WHERE h.event_id=e.id AND h.booking_id IS NULL AND h.expires_at > ?) AS refresh_after_seconds,
                EXISTS(SELECT 1 FROM seat_holds h WHERE h.event_id=e.id AND h.user_id=?
                       AND h.booking_id IS NULL AND h.expires_at > ?) AS has_hold,
                EXISTS(SELECT 1 FROM saved_events s WHERE s.event_id=e.id AND s.user_id=?) AS saved
         FROM events e LEFT JOIN event_details d ON d.event_id=e.id
         WHERE {where} ORDER BY e.starts_at, e.id
         """,
-        (now, user_id, now, user_id, *values),
+        (now, now, now, user_id, now, user_id, *values),
     ).fetchall()
     return [_public_event(dict(row)) for row in rows]
 

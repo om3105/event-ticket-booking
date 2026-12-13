@@ -36,15 +36,15 @@ function Header({ user, page, signOut }) {
         <div className="flex items-center gap-3">
           <ThemeButton />
           <div ref={profile} className="relative">
-          <button className="account" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen(!open)}>
-            <span className="avatar">{user.email[0].toUpperCase()}</span>
-            <span className="hidden max-w-35 truncate capitalize sm:block">{user.email.split('@')[0]}</span>
-            <ChevronDown size={16} />
-          </button>
-          {open && <div className="account-menu">
-            <div className="wrap-anywhere border-b border-black/10 px-3 py-3 text-sm">{user.email}</div>
-            <button onClick={signOut}><LogOut size={16} /> Sign out</button>
-          </div>}
+            <button className="account" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen(!open)}>
+              <span className="avatar">{user.email[0].toUpperCase()}</span>
+              <span className="hidden max-w-35 truncate capitalize sm:block">{user.email.split('@')[0]}</span>
+              <ChevronDown size={16} />
+            </button>
+            {open && <div className="account-menu">
+              <div className="wrap-anywhere border-b border-black/10 px-3 py-3 text-sm">{user.email}</div>
+              <button onClick={signOut}><LogOut size={16} /> Sign out</button>
+            </div>}
           </div>
         </div>
       </div>
@@ -66,6 +66,15 @@ function Workspace({ user, signOut }) {
     setVersion(current => current + 1)
     if (message) setToast({ message })
   }
+
+  // Recheck inventory when the next hold ends, including on a sold-out listing.
+  useEffect(() => {
+    if (!resource.data || resource.error) return
+    const delays = resource.data.map(item => item.refresh_after_seconds).filter(Boolean)
+    if (!delays.length) return
+    const timer = setTimeout(() => refresh(), Math.min(...delays) * 1000 + 250)
+    return () => clearTimeout(timer)
+  }, [resource.data, resource.error])
 
   useEffect(() => {
     const ticker = setInterval(() => setNow(Date.now()), 1000)
