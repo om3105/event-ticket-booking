@@ -284,6 +284,13 @@ def update_event(
                 if event["total_seats"] != event["seats_available"]:
                     raise HTTPException(409, "Seats are already booked or held")
                 details["layout_capacity"] = None
+            if any(key in changes and changes[key] != event[key] for key in ("venue", "starts_at")):
+                # Release old offers in the same transaction as the edit. A converted
+                # hold must survive so a lost booking response can still be retried.
+                connection.execute(
+                    "DELETE FROM seat_holds WHERE event_id = ? AND booking_id IS NULL",
+                    (event_id,),
+                )
             if changes:
                 assignments = ", ".join(f"{column} = ?" for column in changes)
                 connection.execute(

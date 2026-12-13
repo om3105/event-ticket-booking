@@ -45,7 +45,7 @@ def utc_time(value: datetime) -> str:
 def event_for_sale(connection, event_id: str, now: datetime) -> dict:
     row = connection.execute(
         """
-        SELECT e.starts_at, e.total_seats, e.seats_available, e.price_paise,
+        SELECT e.starts_at, e.venue, e.total_seats, e.seats_available, e.price_paise,
                e.category, d.seating,
                COALESCE(NULLIF(d.layout_capacity, 0), e.total_seats) AS layout_capacity,
                COALESCE((SELECT SUM(h.tickets) FROM seat_holds AS h
@@ -114,9 +114,10 @@ def _map(event: dict, held: set[str], sold: set[str]) -> list[dict]:
     return seats
 
 
-def _public_hold(hold, now: datetime) -> dict:
+def _public_hold(hold, now: datetime, event: dict) -> dict:
     return {
         "id": hold["id"], "tickets": hold["tickets"],
+        "venue": event["venue"], "starts_at": event["starts_at"],
         "seats": json.loads(hold["seats"]), "section": hold["tier"],
         "unit_price_paise": hold["unit_price_paise"],
         "total_price_paise": hold["unit_price_paise"] * hold["tickets"],
@@ -143,10 +144,10 @@ def availability(connection, *, event_id: str, user_id: str, now: datetime) -> d
         else:
             held.update(json.loads(hold["seats"]))
             if hold["user_id"] == user_id:
-                active = _public_hold(hold, now)
+                active = _public_hold(hold, now, event)
 
     return {
-        "mode": event["mode"], "starts_at": event["starts_at"],
+        "mode": event["mode"], "venue": event["venue"], "starts_at": event["starts_at"],
         "available": event["available"], "price_paise": event["price_paise"],
         "seats": _map(event, held, sold), "active_hold": active,
     }
@@ -206,7 +207,7 @@ def reserve(
                 price, utc_time(expires),
             ),
         ).fetchone()
-        return _public_hold(hold, now)
+        return _public_hold(hold, now, layout)
 
 
 def release(connection, *, user_id: str, hold_id: str) -> dict:
