@@ -21,7 +21,9 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
-    throw new Error('Could not connect. Check your connection and try again.')
+    const failure = new Error('Could not connect. Check your connection and try again.')
+    failure.outcomeUnknown = method !== 'GET'
+    throw failure
   }
   const data = await response.json().catch(() => null)
   if (response.ok && data !== null) return data
@@ -33,5 +35,6 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   const message = Array.isArray(detail) ? detail[0]?.msg : detail
   const error = new Error(message || 'Could not reach the ticket service. Please try again.')
   error.status = response.status
+  error.outcomeUnknown = method !== 'GET' && (response.ok || response.status >= 500)
   throw error
 }

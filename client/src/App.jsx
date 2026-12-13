@@ -93,8 +93,12 @@ function Workspace({ user, signOut }) {
     <>
       <Header user={user} page={page} signOut={signOut} />
       <main className="shell main-page">
+        {resource.error && resource.data && <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-4 text-amber-950">
+          Couldn’t refresh. Showing the last available data.
+          <button className="link" disabled={resource.pending} onClick={() => refresh()}>Try again</button>
+        </div>}
         {loading ? <p className="empty" role="status">Loading…</p>
-          : resource.error ? <Problem error={resource.error} retry={() => refresh()} />
+          : resource.error && !resource.data ? <Problem error={resource.error} retry={() => refresh()} />
           : page === 'admin' ? <Admin events={resource.data} {...props} />
           : page === 'bookings' ? <Bookings bookings={resource.data} {...props} />
           : <Discover events={resource.data} version={version} {...props} />}

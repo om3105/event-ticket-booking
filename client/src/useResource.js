@@ -13,7 +13,10 @@ export function useResource(path, version, delay = 0) {
         const data = await api(path, { signal: controller.signal })
         if (!controller.signal.aborted) setState({ data, error: '', key, path })
       } catch (error) {
-        if (!controller.signal.aborted) setState({ data: null, error: error.message, key, path })
+        if (!controller.signal.aborted) setState(previous => ({
+          data: previous.path === path ? previous.data : null,
+          error: error.message, key, path,
+        }))
       }
     }, delay)
     return () => {

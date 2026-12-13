@@ -20,14 +20,33 @@ export function BookDialog({ event: initialEvent, now, onClose, onChanged }) {
   const [unavailable, setUnavailable] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [booking, setBooking] = useState(null)
+  const [unknown, setUnknown] = useState(false)
+  const [needsRefresh, setNeedsRefresh] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const blocked = unavailable ? 'Unavailable' : bookingBlock(event, now)
   const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= event.seats_available
 
+  async function refreshAvailability(message) {
+    setBusy(true)
+    try {
+      const latest = await api('/events')
+      const updated = latest.find(item => item.id === event.id)
+      if (updated) setEvent(updated)
+      else setUnavailable(true)
+      setNeedsRefresh(false)
+      setError(updated ? message : 'This event is no longer available.')
+    } catch {
+      setNeedsRefresh(true)
+      setError('Couldn’t check the latest price and seat count. Refresh before booking.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function submit(action) {
     action.preventDefault()
-    if (busy || blocked || !valid) return
+    if (busy || blocked || !valid || needsRefresh || unknown) return
     setBusy(true)
     setError('')
     try {
@@ -36,14 +55,9 @@ export function BookDialog({ event: initialEvent, now, onClose, onChanged }) {
       })
       setBooking(saved)
     } catch (err) {
-      if (err.status === 409) {
-        const latest = await api('/events').catch(() => [])
-        const updated = latest.find(item => item.id === event.id)
-        if (updated) setEvent(updated)
-        else setUnavailable(true)
-      } else if (err.status === 404) {
-        setUnavailable(true)
-      }
+      if (err.status === 409) return await refreshAvailability(err.message)
+      if (err.status === 404) setUnavailable(true)
+      if (err.outcomeUnknown) setUnknown(true)
       setError(err.message)
     } finally {
       setBusy(false)
@@ -57,10 +71,11 @@ export function BookDialog({ event: initialEvent, now, onClose, onChanged }) {
   return (
     <Modal title={booking ? 'Booking confirmed' : 'Book tickets'} onClose={close} busy={busy}>
       <Summary event={event} />
-      {booking ? <div className="mt-6 space-y-5" role="status">
-        <p className="flex items-center gap-2 rounded-lg bg-green-50 p-4 text-green-900"><Check size={18} />
+      {booking || unknown ? <div className="mt-6 space-y-5">
+        {unknown ? <p role="alert">We couldn’t confirm the result. Check My bookings before trying again.</p>
+        : <p role="status" className="flex items-center gap-2 rounded-lg bg-green-50 p-4 text-green-900"><Check size={18} />
           {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · {money(booking.total_price_paise)}
-        </p>
+        </p>}
         <button className="button primary w-full" onClick={() => { close(); location.hash = 'bookings' }}>View my bookings</button>
       </div> : <form onSubmit={submit}>
         <div className="my-6 flex flex-wrap items-center justify-between gap-3 border-y border-dashed border-black/20 py-5">
@@ -74,9 +89,12 @@ export function BookDialog({ event: initialEvent, now, onClose, onChanged }) {
         </div>
         <p className="mb-5 flex justify-between text-lg font-bold">Total <span>{valid ? money(quantity * event.price_paise) : '—'}</span></p>
         {(!valid || error) && <p role="alert" className="error mb-4">{error || 'Enter a whole number within the available seats.'}</p>}
-        <button className="button primary w-full" disabled={busy || !valid || !!blocked}>
+        {needsRefresh ? <button type="button" className="button primary w-full" disabled={busy}
+          onClick={() => refreshAvailability('Review the latest total before confirming.')}>
+          {busy ? 'Refreshing…' : 'Refresh availability'}
+        </button> : <button className="button primary w-full" disabled={busy || !valid || !!blocked}>
           {blocked || (busy ? 'Booking…' : 'Confirm booking')}
-        </button>
+        </button>}
       </form>}
     </Modal>
   )

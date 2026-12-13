@@ -79,6 +79,7 @@ const actions = {
 
 function EventDialog({ action, event, onClose, onChanged }) {
   const [busy, setBusy] = useState(false)
+  const [checkSeats, setCheckSeats] = useState(false)
   const [error, setError] = useState('')
   const { title, method, success } = actions[action]
 
@@ -98,12 +99,24 @@ function EventDialog({ action, event, onClose, onChanged }) {
         await api(path, { method, body: eventDetails(form, event) })
       }
     } catch (err) {
+      if (action === 'add' && err.outcomeUnknown) setCheckSeats(true)
       setError(err.message)
       setBusy(false)
       return
     }
     onClose()
     onChanged(success)
+  }
+
+  if (checkSeats) {
+    function checkInventory() {
+      onClose()
+      onChanged()
+    }
+    return <Modal title={title} onClose={checkInventory}>
+      <p role="alert" className="mb-5">We couldn’t confirm the update. Check the seat count for {event.name} before adding more seats.</p>
+      <button className="button primary w-full" onClick={checkInventory}>Check seat count</button>
+    </Modal>
   }
 
   return (
