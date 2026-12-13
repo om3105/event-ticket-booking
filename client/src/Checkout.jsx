@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft, ArrowRight, CreditCard, Landmark, RotateCw,
-  Smartphone, TicketCheck, Timer, X,
-} from 'lucide-react'
+import { ArrowRight, RotateCw, TicketCheck, X } from 'lucide-react'
 import { api } from './api'
 import { cover, eventTime, money } from './format'
 import { bestSeats, holdClock, sectionsFor } from './seating'
 import { Venue, Quantity } from './Venue'
+import Payment from './Payment'
 import './checkout.css'
 
 function initialChoice(plan, previous) {
@@ -50,50 +48,7 @@ function GeneralAdmission({ plan, choice, change, busy, onContinue, refresh, err
   </fieldset>
 }
 
-const methods = [
-  ['upi', 'UPI', Smartphone],
-  ['card', 'Card', CreditCard],
-  ['netbanking', 'Net banking', Landmark],
-]
-
-function Review({ hold, clock, pay, pending, error }) {
-  const [method, setMethod] = useState('upi')
-  const [failed, setFailed] = useState(false)
-  const free = hold.total_price_paise === 0
-  return <fieldset className="order-review" disabled={!!pending}>
-    <div className="order-line">
-      <strong>{hold.section === 'General' ? 'General admission' : hold.section}</strong>
-      <span className="hold-timer" role="timer"><Timer size={16} /> Held for {clock}</span>
-    </div>
-    {hold.seats.length > 0 && <p className="review-seats">Seats {hold.seats.join(', ')}</p>}
-    <div className="order-line muted">
-      <span>{hold.tickets} {hold.tickets === 1 ? 'ticket' : 'tickets'} × {money(hold.unit_price_paise)}</span>
-      <span>{money(hold.total_price_paise)}</span>
-    </div>
-    {!free && <div className="order-line muted"><span>Booking fee</span><span>₹0</span></div>}
-    <div className="order-line review-total"><b>Total</b><strong className="order-total">{money(hold.total_price_paise)}</strong></div>
-    {!free && <>
-      <div className="demo-notice"><strong>Simulated payment</strong><p className="muted">No real payment details or charges.</p></div>
-      <div className="payment-methods" role="group" aria-label="Payment method">
-        {methods.map(([key, label, Icon]) => <button type="button" key={key}
-          onClick={() => setMethod(key)} aria-pressed={method === key}>
-          <Icon size={19} />{label}
-        </button>)}
-      </div>
-    </>}
-    {error ? <p role="alert" className="error">{error}</p> : failed && !pending &&
-      <p role="alert" className="error">Demo payment declined. Your tickets are still held. Retry before the timer runs out.</p>}
-    <button className="button primary" onClick={() => pay(free ? 'free' : method)}>
-      {pending ? 'Processing…' : failed ? 'Retry payment' : 'Confirm booking'}
-    </button>
-    {!free && !failed && <button className="checkout-refresh" onClick={async () => {
-      await pay('failure')
-      setFailed(true)
-    }}>Simulate failure</button>}
-  </fieldset>
-}
-
-export default function Checkout({ event, now, onClose, onChanged }) {
+export default function Checkout({ event, email, now, onClose, onChanged }) {
   const dialog = useRef(null)
   const heading = useRef(null)
   const [plan, setPlan] = useState(null)
@@ -109,6 +64,7 @@ export default function Checkout({ event, now, onClose, onChanged }) {
   const started = Date.parse(plan?.starts_at || event.starts_at) <= now
   const picking = !hold && !booking && !uncertain && plan
   const showMap = picking && plan.mode === 'reserved'
+  const reviewing = hold && !expired && !booking && !uncertain
   const title = booking ? 'Booking confirmed' : uncertain ? 'Check your booking'
     : hold ? expired ? 'Hold expired' : 'Review booking'
     : !plan ? 'Book tickets' : showMap ? 'Choose seats' : 'General admission'
@@ -231,16 +187,18 @@ export default function Checkout({ event, now, onClose, onChanged }) {
     if (viewBookings) location.hash = 'bookings'
   }
 
-  return <dialog ref={dialog} className={showMap ? 'checkout venue' : 'checkout'} aria-labelledby="checkout-title"
+  return <dialog ref={dialog} className={showMap ? 'checkout venue' : reviewing ? 'checkout payment' : 'checkout'} aria-labelledby="checkout-title"
     onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === dialog.current) close() }}>
     {showMap ? <Venue event={event} plan={plan}
       heading={heading} choice={choice} change={change} busy={!!pending}
       started={started} error={error} onContinue={reserve}
-      refresh={() => refresh()} close={() => close()} /> : <div>
+      refresh={() => refresh()} close={() => close()} />
+      : reviewing ? <Payment event={event} startsAt={plan.starts_at || event.starts_at} email={email}
+        heading={heading} hold={hold} clock={clock} pending={pending} error={error}
+        pay={pay} edit={() => edit()} close={() => close()} />
+      : <div>
       <header className="checkout-header">
-        {hold && !booking && !uncertain && !expired && <button className="icon-button"
-          aria-label="Edit selection" disabled={!!pending} onClick={() => edit()}><ArrowLeft size={18} /></button>}
         <h2 ref={heading} id="checkout-title" tabIndex={-1}>{title}</h2>
         <button className="icon-button" aria-label="Close" disabled={!!pending && pending !== 'loading'} onClick={() => close()}><X size={18} /></button>
       </header>
@@ -267,8 +225,7 @@ export default function Checkout({ event, now, onClose, onChanged }) {
       </div> : expired ? <div className="checkout-note">
         <p role="alert">Your tickets have been released. Check availability to try again.</p>
         <button className="button primary" disabled={!!pending} onClick={() => edit()}>Choose again</button>
-      </div> : hold ? <Review hold={hold} clock={clock} pay={pay} pending={pending} error={error} />
-        : plan ? <GeneralAdmission plan={plan} choice={choice} busy={!!pending} onContinue={reserve} started={started}
+      </div> : plan ? <GeneralAdmission plan={plan} choice={choice} busy={!!pending} onContinue={reserve} started={started}
           refresh={() => refresh()} error={error} change={change} />
         : <div className="checkout-note">{pending ? <p role="status">Checking availability…</p> : <>
           <p role="alert" className="error">{error}</p>

@@ -116,7 +116,7 @@ function Workspace({ user, signOut }) {
           : resource.error && !resource.data ? <Problem error={resource.error} retry={() => refresh()} />
           : page === 'admin' ? <Admin version={version} events={resource.data} {...props} />
           : page === 'bookings' ? <Bookings bookings={resource.data} {...props} />
-          : <Discover key={route} eventId={eventId} savedOnly={page === 'saved'} events={resource.data} version={version} {...props} />}
+          : <Discover key={route} email={user.email} eventId={eventId} savedOnly={page === 'saved'} events={resource.data} version={version} {...props} />}
       </main>
       {toast && <div role="status" className="toast">
         <CheckCircle2 size={19} />{toast.message}

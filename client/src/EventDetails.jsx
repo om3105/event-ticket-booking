@@ -3,14 +3,8 @@ import {
 } from 'lucide-react'
 import { addToCalendar } from './calendar'
 import { EventCard, SaveButton } from './EventCard'
-import { bookingBlock, cover, money, timeLabel } from './format'
+import { bookingBlock, cover, duration, money, timeLabel } from './format'
 import './details.css'
-
-function duration(minutes) {
-  const hours = Math.floor(minutes / 60)
-  const remainder = minutes % 60
-  return [hours && hours + ' hr', remainder && remainder + ' min'].filter(Boolean).join(' ')
-}
 
 function EventBill({ event }) {
   return <header className="show-bill">

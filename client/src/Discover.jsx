@@ -70,7 +70,7 @@ function FilterDialog({ current, close, apply }) {
   )
 }
 
-export default function Discover({ events, now, onChanged, version, savedOnly, eventId }) {
+export default function Discover({ events, email, now, onChanged, version, savedOnly, eventId }) {
   const [selected, setSelected] = useState(null)
   const props = { now, onChanged, select: setSelected }
   const event = events.find(item => item.id === eventId)
@@ -86,7 +86,7 @@ export default function Discover({ events, now, onChanged, version, savedOnly, e
         </div>}
         <div className="event-grid">{saved.map(item => <EventCard key={item.id} event={item} {...props} />)}</div>
       </> : <Listings events={events} version={version} {...props} />}
-    {selected && <Checkout event={selected} now={now} onClose={() => setSelected(null)} onChanged={onChanged} />}
+    {selected && <Checkout event={selected} email={email} now={now} onClose={() => setSelected(null)} onChanged={onChanged} />}
   </>
 }
 

@@ -16,6 +16,12 @@ export const timeLabel = iso => new Date(iso).toLocaleTimeString('en-IN', {
 }).toUpperCase()
 export const eventTime = iso => dateLabel(iso) + ' · ' + timeLabel(iso)
 
+export function duration(minutes) {
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  return [hours && hours + ' hr', remainder && remainder + ' min'].filter(Boolean).join(' ')
+}
+
 export function bookingBlock(event, now) {
   if (Date.parse(event.starts_at) <= now) return 'Started'
   return event.seats_available > 0 || event.has_hold ? '' : 'Sold out'
