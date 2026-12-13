@@ -2,9 +2,9 @@
 
 **121 tests passed and the production build succeeded on 13 December 2026.**
 
-The first run used a fresh GitHub checkout at [42fef9e](https://github.com/om3105/event-ticket-booking/commit/42fef9e). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+The first run used a fresh GitHub checkout at [374bdab](https://github.com/om3105/event-ticket-booking/commit/374bdabe2ac720d0a20a5ace8417212bc1806635). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
 
-A second run used a clean archive of [f647628](https://github.com/om3105/event-ticket-booking/commit/f647628a2a65b2fbd824dc208b6aa2ed5a66bedc) and the same locked dependencies. All three suites passed again. All 24 files from that build matched the existing local build byte for byte.
+A second run used a clean archive of [dc7a327](https://github.com/om3105/event-ticket-booking/commit/dc7a327ddaa6c3f919ed90117dcb6520a744617f) and the same locked dependencies. All three suites passed again. All 24 files from that build matched the existing local build byte for byte.
 
 | Check | Directory | Command | Result |
 | --- | --- | --- | --- |
