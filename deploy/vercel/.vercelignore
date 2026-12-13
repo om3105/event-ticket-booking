@@ -1,0 +1,17 @@
+.vercel/
+.venv/
+**/.env*
+**/*.sqlite*
+**/*.db-*
+*.sqlite*
+bundle.py
+.env*
+*.db
+**/*.db
+**/__pycache__/
+**/*.pyc
+app/seed_events.py
+app/schema.sql
+.gitignore
+README.md
+initialize.py
