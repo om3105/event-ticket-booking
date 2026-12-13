@@ -15,22 +15,35 @@ function Summary({ event }) {
   </div>
 }
 
-export function BookDialog({ event, now, onClose, onChanged }) {
+export function BookDialog({ event: initialEvent, now, onClose, onChanged }) {
+  const [event, setEvent] = useState(initialEvent)
+  const [unavailable, setUnavailable] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [booking, setBooking] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const blocked = bookingBlock(event, now)
+  const blocked = unavailable ? 'Unavailable' : bookingBlock(event, now)
   const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= event.seats_available
 
   async function submit(action) {
     action.preventDefault()
     if (busy || blocked || !valid) return
     setBusy(true)
+    setError('')
     try {
-      const saved = await api('/events/' + event.id + '/book', { method: 'POST', body: { tickets: quantity } })
+      const saved = await api('/events/' + event.id + '/book', {
+        method: 'POST', body: { tickets: quantity, expected_unit_price_paise: event.price_paise },
+      })
       setBooking(saved)
     } catch (err) {
+      if (err.status === 409) {
+        const latest = await api('/events').catch(() => [])
+        const updated = latest.find(item => item.id === event.id)
+        if (updated) setEvent(updated)
+        else setUnavailable(true)
+      } else if (err.status === 404) {
+        setUnavailable(true)
+      }
       setError(err.message)
     } finally {
       setBusy(false)
@@ -44,7 +57,7 @@ export function BookDialog({ event, now, onClose, onChanged }) {
   return (
     <Modal title={booking ? 'Booking confirmed' : 'Book tickets'} onClose={close} busy={busy}>
       <Summary event={event} />
-      {booking ? <div className="mt-6 space-y-5">
+      {booking ? <div className="mt-6 space-y-5" role="status">
         <p className="flex items-center gap-2 rounded-lg bg-green-50 p-4 text-green-900"><Check size={18} />
           {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · {money(booking.total_price_paise)}
         </p>
@@ -60,7 +73,7 @@ export function BookDialog({ event, now, onClose, onChanged }) {
           </div>
         </div>
         <p className="mb-5 flex justify-between text-lg font-bold">Total <span>{valid ? money(quantity * event.price_paise) : '—'}</span></p>
-        {(!valid || error) && <p role="alert" className="error mb-4">{!valid ? 'Enter a whole number within the available seats.' : error}</p>}
+        {(!valid || error) && <p role="alert" className="error mb-4">{error || 'Enter a whole number within the available seats.'}</p>}
         <button className="button primary w-full" disabled={busy || !valid || !!blocked}>
           {blocked || (busy ? 'Booking…' : 'Confirm booking')}
         </button>
@@ -87,7 +100,9 @@ function CancelDialog({ booking, now, onClose, onChanged }) {
   const eligible = canCancel(booking, now)
   return <Modal title="Cancel booking?" onClose={onClose} busy={busy}>
     <Summary event={booking} />
-    <p className="my-5">{eligible ? 'This will release all tickets in this booking. You cannot undo this.' : 'The event has already started.'}</p>
+    <p className="my-5">{eligible
+      ? 'Release ' + booking.tickets + (booking.tickets === 1 ? ' ticket' : ' tickets') + ' for booking ' + booking.id.slice(0, 8).toUpperCase() + '? This cannot be undone.'
+      : 'The event has already started.'}</p>
     {error && <p role="alert" className="error mb-4">{error}</p>}
     <div className="flex flex-wrap justify-end gap-2">
       <button className="button secondary" disabled={busy} onClick={onClose}>Keep tickets</button>
@@ -120,7 +135,8 @@ export function Bookings({ bookings, now, onChanged }) {
             <strong>{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} · {money(booking.total_price_paise)}</strong>
             <span className="muted text-sm">Booked {eventTime(booking.booked_at)}</span>
             <span className="font-mono text-xs uppercase">Ref. {booking.id.slice(0, 8)}</span>
-            {active && <button className="link mt-2 text-sm" onClick={() => setSelected(booking)}>Cancel booking</button>}
+            {active && <button className="link mt-2 text-sm" aria-label={'Cancel booking ' + booking.id.slice(0, 8) + ' for ' + booking.event_name}
+              onClick={() => setSelected(booking)}>Cancel booking</button>}
           </div>
         </article>
       })}

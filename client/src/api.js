@@ -31,5 +31,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   const detail = data?.detail
   const message = Array.isArray(detail) ? detail[0]?.msg : detail
-  throw new Error(message || 'Could not reach the ticket service. Please try again.')
+  const error = new Error(message || 'Could not reach the ticket service. Please try again.')
+  error.status = response.status
+  throw error
 }

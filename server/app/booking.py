@@ -19,6 +19,7 @@ def book_tickets(
     event_id: str,
     tickets: int,
     now: datetime,
+    expected_unit_price_paise: int | None = None,
 ) -> dict[str, Any]:
     """Book tickets atomically and return the saved booking.
 
@@ -51,6 +52,8 @@ def book_tickets(
             raise BookingError("event_started")
         if event["seats_available"] < tickets:
             raise BookingError("insufficient_seats")
+        if expected_unit_price_paise is not None and event["price_paise"] != expected_unit_price_paise:
+            raise BookingError("price_changed")
 
         booking_id = str(uuid4())
         connection.execute(

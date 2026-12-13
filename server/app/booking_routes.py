@@ -22,6 +22,7 @@ class BookTicketsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tickets: Annotated[StrictInt, Field(ge=1)]
+    expected_unit_price_paise: Annotated[StrictInt, Field(ge=0)] | None = None
 
 
 def _as_http_error(error: BookingError) -> HTTPException:
@@ -30,6 +31,7 @@ def _as_http_error(error: BookingError) -> HTTPException:
         "event_not_found": (404, "Event not found"),
         "event_started": (409, "Event has already started"),
         "insufficient_seats": (409, "Not enough seats available"),
+        "price_changed": (409, "Ticket price changed. Review the new total before confirming."),
         "booking_not_found": (404, "Booking not found"),
         "not_owner": (403, "You can only cancel your own booking"),
         "already_cancelled": (409, "Booking is already cancelled"),
@@ -51,6 +53,7 @@ def create_booking(
             user_id=user["id"],
             event_id=event_id,
             tickets=payload.tickets,
+            expected_unit_price_paise=payload.expected_unit_price_paise,
             now=datetime.now(timezone.utc),
         )
     except BookingError as error:
