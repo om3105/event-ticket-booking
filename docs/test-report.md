@@ -1,6 +1,6 @@
 # Frontrow test report
 
-Verified on 13 December 2026 from a fresh GitHub checkout at [18e7657](https://github.com/om3105/event-ticket-booking/commit/18e7657). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+Verified on 13 December 2026 from a fresh GitHub checkout at [b19ec49](https://github.com/om3105/event-ticket-booking/commit/b19ec49). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
 
 | Check | Directory | Command | Result |
 | --- | --- | --- | --- |
