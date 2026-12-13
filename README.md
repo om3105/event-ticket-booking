@@ -13,7 +13,7 @@ Frontrow lets people find events, reserve tickets and cancel before a show start
 Create a buyer account on [Frontrow](https://frontrow-events-om3105.vercel.app/). Use a test email and a unique password. The events and performers are sample listings. No money changes hands.
 
 1. Open **Neon Nights** from the title or photo. Save the event with the heart, check the venue and compare the three ticket prices.
-2. Choose a section and two seats. **Find seats together** suggests a pair near the centre. If a group needs to split, you decide whether to accept separate seats.
+2. Select **Choose seats** to see the full venue. Tap any seat to pick its section. Use **+** and **−** on the map to zoom and **Fit map** to return to the overview. The ticket counter controls the group size. **Find seats together** looks for seats in one block and asks before splitting a group across an aisle.
 3. Select **Continue** to hold those seats for up to five minutes. Try **Simulate failure** and retry, or confirm directly. UPI, card and net banking are simulated. The app never asks for payment credentials.
 4. Open **My bookings** to download the QR ticket, add the show to a calendar or cancel. A single scan admits everyone on the booking. Treat the QR code like a ticket.
 5. To try a different flow, **Clay & Coffee** uses general admission. **Design Assembly** skips the payment choices because tickets are free.

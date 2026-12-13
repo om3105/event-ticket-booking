@@ -29,7 +29,7 @@ Event codes are unique and normalized to uppercase. Deleting an event hides it f
 
 ## Numbered seats and holds
 
-A numbered section has ten seats per row, with a shorter final row where needed. Standard uses the base price, Gold adds 25% and VIP adds 50%, rounded to the nearest paisa. The first increase in capacity records the existing layout size so additional rows keep the original prices stable. The map supports 2,000 seats and up to ten in one numbered booking. General admission uses a quantity.
+The full-screen plan shows all price sections together. A full row has ten seats with two aisles, leaving four seats in the centre and three on each side. A shorter final row stays together. The map and the seat finder use the same aisle positions. Each booking covers one price section. Tapping a seat in another section starts a new selection and updates the price. Standard uses the base price, Gold adds 25% and VIP adds 50%, rounded to the nearest paisa. The first increase in capacity records the existing layout size so additional rows keep the original prices stable. The map supports 2,000 seats and up to ten in one numbered booking. General admission uses a quantity.
 
 A hold expires at the earlier of the start time and five minutes after selection. The list, search and checkout subtract open holds from stored inventory. Each query ignores expired holds, even if no cleanup job runs. The server returns the delay to the next release so the browser can refresh. Closing checkout releases the hold. Reloading the page lets the same account resume.
 

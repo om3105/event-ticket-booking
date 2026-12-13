@@ -1,12 +1,12 @@
 # Frontrow test report
 
-Verified on 13 December 2026 from a fresh GitHub checkout at [b19ec49](https://github.com/om3105/event-ticket-booking/commit/b19ec49). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+Verified on 13 December 2026 from a fresh GitHub checkout at [f7adb2d](https://github.com/om3105/event-ticket-booking/commit/f7adb2d). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
 
 | Check | Directory | Command | Result |
 | --- | --- | --- | --- |
 | API and business rules | `server` | `uv run --locked pytest -q` | 83 passed |
-| Frontend rules | `client` | `npm test` | 12 passed |
-| Browser journeys | `client` | `PW_CHANNEL=chrome npm run test:e2e` | 13 passed |
+| Frontend rules | `client` | `npm test` | 13 passed |
+| Browser journeys | `client` | `PW_CHANNEL=chrome npm run test:e2e` | 16 passed |
 | Production build | `client` | `npm run build` | Passed |
 
 The generated JavaScript, CSS, fonts and HTML matched the files staged for Vercel byte for byte. The backend suite also reported five passing subtests and one Starlette warning about the deprecated use of `httpx` in its test client. The warning did not affect the results.
@@ -34,12 +34,17 @@ The generated JavaScript, CSS, fonts and HTML matched the files staged for Verce
 | Admission and exports | Booked two free tickets, decoded the QR, checked the PDF and calendar, admitted both guests and rejected the second scan. Confirmed the organiser totals and removed the cancellation option. |
 | Saved events | Reopened event details in dark mode, checked the directions link and removed the saved event on a phone-sized screen. |
 | Slow confirmation | Withheld a successful server reply. After ten seconds the recovery button reused the original hold ID. Booking history showed one purchase. |
+| [Whole venue](../client/e2e/venue.spec.js) | Displayed 180 seats, switched from Standard to VIP by tapping A1 and A2 and kept both seats after editing the hold. |
+| Zoom and fit | Selected G1, zoomed and returned to the overview. Checked the first row, back row and Continue button at phone, landscape and laptop sizes. |
+| Aisle boundaries | Requested five adjacent tickets. The buyer had to allow separate seats before checkout could proceed. |
 
 The browser suite uses one Chrome worker and the Asia/Kolkata time zone. Mobile checks use a resized viewport. Physical devices, other browser engines and production load were outside this run.
 
 ## Live verification
 
-A production browser run stalled while waiting for a booking acknowledgement. This prompted the slow-confirmation regression test above. On the final [Vercel release](https://frontrow-events-om3105.vercel.app/), a signed-in test buyer opened the event, saved and removed it, searched, held a seat, retried a simulated decline and received confirmation. The booking survived a reload. The ticket PDF and calendar downloaded successfully. Neon Nights showed 180 available seats before booking, 179 after booking and 180 after cancellation.
+A production browser run stalled while waiting for a booking acknowledgement. This prompted the slow-confirmation regression test above. On the [hosted checkout](https://frontrow-events-om3105.vercel.app/), a signed-in test buyer opened the event, saved and removed it, searched, held a seat, retried a simulated decline and received confirmation. The booking survived a reload. The ticket PDF and calendar downloaded successfully. Neon Nights showed 180 available seats before booking, 179 after booking and 180 after cancellation.
+
+The full-screen release was checked on the public site in Chrome at 390×844, 1366×768, 1440×960, 667×375 and 375×812. All three sections appeared on one map. The test buyer held two VIP seats for ₹4,497, reopened the selection and released both seats. The available count returned to its starting value.
 
 The hosted admin account could read the sales totals for eight events. The browser also opened the create, edit, add-seats, delete and check-in forms. The automated event edits and one-time admission test used an isolated database. A signed-out request to `/api/events` returned HTTP 401.
 
