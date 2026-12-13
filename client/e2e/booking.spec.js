@@ -362,3 +362,25 @@ test('details, theme and saved shows survive a new page load', async ({ page }) 
   await expect(page.getByText('No saved events yet')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+
+test('a slow confirmation offers recovery with the same hold ID', async ({ page }) => {
+  await authenticate(page, 'slow-buyer@example.test', true)
+  const dialog = await checkout(page, 'Indie After Hours')
+  await review(dialog)
+  const submitted = []
+  await page.route('**/api/events/*/book', async route => {
+    submitted.push(route.request().postDataJSON().hold_id)
+    if (submitted.length > 1) return route.continue()
+    // The server commits, but the browser never receives a response.
+    expect((await route.fetch()).status()).toBe(201)
+  })
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click()
+  const retry = dialog.getByRole('button', { name: 'Check booking' })
+  await expect(retry).toBeVisible({ timeout: 13000 })
+  await retry.click()
+  await expect(dialog).toContainText('Booking confirmed')
+  expect(submitted).toEqual([submitted[0], submitted[0]])
+  await dialog.getByRole('button', { name: 'View my bookings' }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+})
