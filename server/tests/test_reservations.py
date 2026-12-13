@@ -232,3 +232,25 @@ def test_competing_holds_and_repeated_checkout_reserve_seats_once(api):
     assert left.json()["id"] == right.json()["id"]
     assert db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1
     assert seating(client)["available"] == 28
+
+
+def test_adding_rows_preserves_the_original_tiers_and_held_price(api):
+    client, db = api
+    saved = hold(client, seats=["B1", "B2"], price=12500).json()
+    initial = seating(client)["seats"]
+    db.execute("INSERT INTO event_details(event_id,layout_capacity) VALUES ('gig',30)")
+    db.execute("UPDATE events SET total_seats=60,seats_available=60 WHERE id='gig'")
+    expanded = seating(client)["seats"]
+    assert expanded[:30] == initial
+    assert {seat["section"] for seat in expanded[30:]} == {"Standard"}
+    assert checkout(client, saved).json()["total_price_paise"] == 25000
+
+
+def test_reserved_seat_limit_does_not_restrict_general_admission(api):
+    client, db = api
+    db.execute("UPDATE events SET total_seats=2001,seats_available=2001 WHERE id='gig'")
+    result = client.get("/api/events/gig/seats", headers=headers())
+    assert result.status_code == 422
+    db.execute("INSERT INTO event_details(event_id,seating) VALUES ('gig','general')")
+    assert seating(client)["available"] == 2001
+    assert seating(client)["seats"] == []
