@@ -1,8 +1,10 @@
 # Frontrow — Event Ticket Booking System
 
-Frontrow lets people find events, reserve tickets and cancel before a show starts. Organisers manage listings and capacity from the same app. Built for the Incubyte Software Craftsperson Apprenticeship assessment with React, Tailwind CSS, FastAPI and SQLite.
+Frontrow is an event booking app for the Incubyte Software Craftsperson Apprenticeship. Buyers can choose seats, hold them for up to five minutes and download a QR ticket. Organisers can change a show, manage capacity and check people in.
 
-[Live demo](https://frontrow-events-om3105.vercel.app/) · [Setup](#run-locally) · [Test report](docs/test-report.md) · [Design decisions](docs/decisions.md) · [My AI Usage](#my-ai-usage)
+[Try Frontrow](https://frontrow-events-om3105.vercel.app/) · [Local setup](#run-locally) · [Admin setup](#4-try-the-admin-view) · [121 passing tests](docs/test-report.md) · [Design decisions](docs/decisions.md) · [My AI Usage](#my-ai-usage)
+
+The React and Tailwind client talks to a FastAPI backend. The API uses SQLite locally and Turso on Vercel. All payments are simulated.
 
 ![Frontrow discovery page showing the featured concert and eight Pune events](docs/screenshots/discover.jpg)
 
@@ -10,16 +12,24 @@ Frontrow lets people find events, reserve tickets and cancel before a show start
 
 ## Try the demo
 
-Create a buyer account on [Frontrow](https://frontrow-events-om3105.vercel.app/). Use a test email and a unique password. The events and performers are sample listings. No money changes hands.
+Open the [live demo](https://frontrow-events-om3105.vercel.app/), select **Create account** and use a test email and a unique password. After registration, the event list opens automatically. The programme is fictional and availability changes as people try the demo.
 
-1. Open **Neon Nights** from the title or photo. Save the event with the heart, check the venue and compare the three ticket prices.
-2. Select **Choose seats** to see the full venue. Tap any seat to pick its section. Use **+** and **−** on the map to zoom and **Fit map** to return to the overview. The ticket counter controls the group size. **Find seats together** looks for seats in one block and asks before splitting a group across an aisle.
-3. Select **Continue** to hold your seats for up to five minutes. Check the date, venue and seats against the bill. For two VIP tickets, expand **2 tickets × ₹2,248.50** to see each seat. The total is ₹4,497 with no extra fees or taxes. **Edit** releases the hold and reopens the selection.
-4. Choose UPI, card or net banking and select **Confirm booking**. You can also try **Simulate failure** and retry while the timer runs. Payments are simulated. The app never asks for payment credentials.
-5. Open **My bookings** to download the QR ticket, add the show to a calendar or cancel. A single scan admits everyone on the booking. Treat the QR code like a ticket.
-6. To try a different flow, **Clay & Coffee** uses general admission. **Design Assembly** skips the payment choices because tickets are free.
+1. Open **Neon Nights** and select **Choose seats**. Choose two available VIP seats. **Find seats together** checks for adjacent seats in the same block.
+2. Select **Continue** to hold the seats. With the sample prices, the expanded bill shows ₹2,248.50 per seat and ₹4,497 in total.
+3. Choose a payment method and try **Simulate failure**. Retry with the same seats before the timer expires, then select **Confirm booking**. No payment credentials are needed.
+4. Open **My bookings** to download a QR ticket or add the show to your calendar. Cancel the booking to release the seats for the next visitor.
+
+**Clay & Coffee** uses general admission. **Design Assembly** is free and skips the payment choices. To create an event or try check-in, [set up an admin locally](#4-try-the-admin-view).
 
 [Seat map](docs/screenshots/booking.jpg) · [Mobile details](docs/screenshots/details-mobile.jpg) · [Dark theme](docs/screenshots/dark.jpg) · [Vercel setup](deploy/vercel/README.md)
+
+## What happens if two people want the last seat?
+
+The API checks availability and writes the booking in one transaction. If two buyers try to book the final seat, one receives a ticket and the other sees that it is unavailable. The [last-seat test](server/tests/test_booking.py) starts both attempts together using separate database connections.
+
+A second problem can happen after a sale. The server has saved the booking, but the buyer never receives the response. The web checkout retries with the same hold ID, so [the booking function](server/app/booking.py) returns the existing receipt. The [retry test](server/tests/test_reservations.py) checks that two simultaneous confirmations return the same booking ID and create one row.
+
+Direct API bookings that omit a hold ID lack this retry protection. Check booking history before repeating a request.
 
 ## Run locally
 
@@ -50,7 +60,7 @@ uv run python -m app.seed_events --database tickets.db
 uv run uvicorn app.main:app --reload --env-file .env
 ```
 
-The optional seed command creates eight upcoming events in Pune, including free and sold-out listings. Running it again skips existing event codes. It creates no user accounts.
+The seed command creates eight upcoming events in Pune, including free and sold-out listings. Running it again skips existing event codes. It creates no user accounts.
 
 Check [API health](http://127.0.0.1:8000/health) or open the [interactive API docs](http://127.0.0.1:8000/docs).
 
@@ -86,7 +96,7 @@ Local and hosted accounts are separate. Public registration creates buyers only.
 
 ## Tests
 
-From `server/` run `uv run pytest -q`. From `client/` run
+The [test report](docs/test-report.md) covers 85 backend tests, 15 frontend unit tests and 21 browser tests. From `server/`, run `uv run --locked pytest -q`. From `client/`, run
 
 ```sh
 npm test
@@ -96,8 +106,6 @@ npm run test:e2e
 ```
 
 If Google Chrome is already installed, you can use `PW_CHANNEL=chrome npm run test:e2e` instead of the last two commands on macOS or Linux. The browser tests start their own servers on ports 5174 and 8011 and use a temporary database.
-
-The [test report](docs/test-report.md) covers the last-seat race, cancellations, price changes during checkout and interrupted requests.
 
 ## API
 
@@ -127,10 +135,18 @@ Search accepts a name, venue, category, date range and price range. The API uses
 
 ## My AI Usage
 
-I used ChatGPT through Codex to plan the work, scaffold the project, write and review the FastAPI backend and React frontend, and create and run tests. I asked for a more individual visual design and small Git batches. Codex implemented the ticket layout, prepared the documentation and screenshots, and made and pushed the AI-assisted commits with co-author credit.
+I used ChatGPT through Codex to build Frontrow. I wanted to see the whole venue before choosing seats and to know what each ticket cost before confirming. I asked for a full-screen seat map, an itemised bill and separate admin accounts for local testing and the hosted demo. I chose Vercel and asked for small commits so I could follow each change.
 
-One gap in the first checkout flow was easy to miss. The price shown in the dialog could change before the buyer confirmed. A browser test now changes ₹499 to ₹650 through an admin session while the dialog is open. The API checks the displayed price inside the booking transaction and the buyer gets a chance to review the new total.
+Codex planned the implementation with me, wrote most of the FastAPI and React code, wrote and ran tests, and deployed the demo. It also prepared the screenshots and documentation, made and pushed commits with AI co-author credit, and helped draft this reflection.
 
-The [conversation record](prompts/README.md) still needs the complete history or share links. Personal review and reflection are pending.
+### What I learned
+
+When I asked Codex to check the project against the brief again, the existing tests passed. Then a [new browser test](client/e2e/schedule.spec.js) moved a show from Pune to Mumbai while a buyer was checking out. The confirmation still showed Pune. **My bookings** showed Mumbai.
+
+We already had a test for price changes, so I’d assumed checkout was covered. I hadn’t asked what else could change during the five-minute hold. I asked Codex to fix the mismatch. A change to the venue or start time now releases unconfirmed holds and asks buyers to review the new details. The test checks the released seat, the confirmation and the booking history.
+
+Next time, I want to write the first failing test myself. For an availability filter, I’d start by reserving the last seat and checking that the event reappears when the hold expires. Then I’d ask Codex to review the cases I missed.
+
+[Codex conversation excerpt](prompts/00-frontrow.md) · [What the excerpt covers](prompts/README.md)
 
 [Photography, fonts and icon credits](docs/credits.md)

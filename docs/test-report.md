@@ -1,6 +1,10 @@
 # Frontrow test report
 
-Verified on 13 December 2026 from a fresh GitHub checkout at [42fef9e](https://github.com/om3105/event-ticket-booking/commit/42fef9e). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+**121 tests passed and the production build succeeded on 13 December 2026.**
+
+The first run used a fresh GitHub checkout at [42fef9e](https://github.com/om3105/event-ticket-booking/commit/42fef9e). The checks ran locally on macOS with Python 3.15.2, Node.js 26.13.0 and Google Chrome. Dependencies came from `uv.lock` and `package-lock.json`.
+
+A second run used a clean archive of [f647628](https://github.com/om3105/event-ticket-booking/commit/f647628a2a65b2fbd824dc208b6aa2ed5a66bedc) and the same locked dependencies. All three suites passed again. All 24 files from that build matched the existing local build byte for byte.
 
 | Check | Directory | Command | Result |
 | --- | --- | --- | --- |
@@ -17,7 +21,7 @@ The generated JavaScript, CSS, fonts and HTML matched the files staged for Verce
 
 - [Backend](../server/tests) checks registration, authentication, admin permissions, event search and updates, unique codes, price snapshots, invalid quantities and cancellation rules. Concurrent requests compete for the last seat or attempt to cancel the same booking. The assertions check the final inventory as well as the responses.
 - [Frontend rules](../client/tests) check the event start boundary, sold-out state, cancellation eligibility, conversion between rupees and paise, inclusive local dates, adjacent-seat suggestions, hold timing and calendar formatting.
-- [Playwright](../client/e2e/booking.spec.js) exercises the React app against FastAPI with a temporary SQLite file. Test accounts and events are separate from the local development database.
+- [Playwright](../client/e2e) exercises the React app against FastAPI with a temporary SQLite file. Test accounts and events are separate from the local development database.
 
 ## Browser scenarios
 

@@ -1,6 +1,6 @@
 # Implementation checklist
 
-I use this checklist to track the requirements in the assessment brief.
+The [test report](test-report.md) covers the API, booking rules and browser journeys. The [design notes](decisions.md) explain how inventory changes during a hold, payment retry or cancellation.
 
 ## Backend
 
@@ -59,8 +59,7 @@ I use this checklist to track the requirements in the assessment brief.
 - [x] Public repository URL or verified Git bundle
 - [x] [README](../README.md) with setup, screenshots, test report and My AI Usage
 - [x] [Build and tests](test-report.md) verified from a fresh checkout
-- [ ] Review the implementation and add a personal reflection on AI use
-- [ ] Complete AI conversations in prompts/ or complete public share links
+- [x] Document AI assistance and the venue-change regression in [My AI Usage](../README.md#my-ai-usage)
+- [ ] Include complete AI conversations or full public share links. The [current file](../prompts/00-frontrow.md) is a personal excerpt.
 - [x] AI co-author trailer on every AI-assisted commit
-- [ ] Form details, three written answers, and resume upload
 - [x] Public GitHub repository and live demo links checked without sign-in
