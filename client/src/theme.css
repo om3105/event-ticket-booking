@@ -23,6 +23,11 @@
   .topbar nav { order: 3; height: 45px; width: 100%; }
 }
 @media (max-width: 480px) {
+  .feature-copy > div:last-child { gap: 10px; }
+  .feature-copy .button.paper { padding-inline: 11px; }
+  .feature-copy strong { margin-left: auto; font-size: .94rem; }
+  .feature-copy strong span { font-size: .78rem; }
+  .show-link { font-size: .88rem; }
   .topbar nav:has(a:nth-child(4)) { gap: 6px; justify-content: space-between; }
   .topbar nav:has(a:nth-child(4)) a { font-size: clamp(.69rem,3.4vw,.9rem); }
 }

@@ -134,7 +134,12 @@ function Selection({ plan, choice, change, busy, onContinue, refresh, error, sta
     </div>}
     <div className="choice-controls">
       <div className="order-line">
-        <div><strong>Tickets</strong><p className="muted">{tier?.open ?? plan.available} available</p></div>
+        <div className="ticket-stock">
+          <div><strong>Tickets</strong><p className="muted">{tier?.open ?? plan.available} available</p></div>
+          <button className="checkout-refresh" onClick={refresh} title="Refresh availability" aria-label="Refresh availability">
+            <RotateCw size={16} />
+          </button>
+        </div>
         <Quantity count={tickets} max={max} change={suggest} />
       </div>
       {reserved && <>
@@ -161,7 +166,6 @@ function Selection({ plan, choice, change, busy, onContinue, refresh, error, sta
         : <button className="button primary" disabled={!valid || !picked} onClick={() => onContinue(price)}>
           {busy ? 'Holding tickets…' : 'Continue'}<ArrowRight size={17} />
         </button>}
-      <button className="checkout-refresh" onClick={refresh}><RotateCw size={14} /> Refresh availability</button>
     </div>
   </fieldset>
 }

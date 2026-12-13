@@ -118,17 +118,13 @@ dialog.checkout-wide { width: min(54rem, 96vw); }
 .selection-list strong { color: var(--accent); text-align: right; }
 .order-total { font-size: 1.32rem; letter-spacing: -.04em; }
 .checkout .button.primary { min-height: 48px; }
+.ticket-stock { display: flex; gap: 4px; align-items: center; }
 .checkout-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  color: var(--muted);
-  font-size: .82rem;
-  font-weight: 620;
-  margin: -6px auto -9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; color: var(--muted); font-size: .82rem; font-weight: 620;
 }
+.ticket-stock .checkout-refresh { width: 36px; height: 40px; }
+.order-review .checkout-refresh { margin: -6px auto -9px; }
 .hold-timer { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: .88rem; font-weight: 690; }
 .review-seats { color: var(--accent); margin-top: -9px; font-weight: 620; }
 .demo-notice { background: var(--paper); padding: 12px 15px; border-radius: 8px; }
@@ -154,12 +150,12 @@ dialog.checkout-wide { width: min(54rem, 96vw); }
   .checkout-event img { width: 48px; height: 45px; }
   .checkout-event p { font-size: .77rem; }
   .choice-layout.with-map { display: block; }
-  .choice-map { padding: 14px 10px; }
+  .choice-map { padding: 11px 10px; }
   .seat-categories button { padding-block: 7px; }
   .seating-plan { gap: 8px; }
   .seating-plan .stage { margin-top: 13px; }
   .stage svg { height: 12px; }
-  .seat-rows { max-height: min(23dvh, 11.5rem); }
+  .seat-rows { max-height: min(33dvh, 13.25rem); padding-block: 3px; }
   .seat-row + .seat-row { margin-top: 5px; }
   .seat-row b { font-size: .61rem; }
   .seat { font-size: .72rem; }

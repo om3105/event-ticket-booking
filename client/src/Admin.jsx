@@ -201,7 +201,8 @@ function SalesSummary({ version, onChanged }) {
     cancelled: sum.cancelled + item.cancelled,
     checked_in: sum.checked_in + item.checked_in,
   }), { sold: 0, total_seats: 0, gross_paise: 0, cancelled: 0, checked_in: 0 })
-  const occupancy = figures.total_seats ? Math.round(100 * figures.sold / figures.total_seats) : 0
+  const occupancy = figures.total_seats ? 100 * figures.sold / figures.total_seats : 0
+  const percentage = occupancy > 0 && occupancy < 0.1 ? '<0.1' : Number(occupancy.toFixed(1))
 
   return <section className="sales-summary" aria-label="Ticket sales" aria-busy={pending}>
     <div className="sales-scope">
@@ -219,7 +220,7 @@ function SalesSummary({ version, onChanged }) {
     </dl>
     <div className="sales-occupancy">
       <div aria-hidden="true"><div style={{ width: occupancy + '%' }} /></div>
-      <span>{occupancy}% occupancy</span>
+      <span>{percentage}% occupancy</span>
     </div>
   </section>
 }

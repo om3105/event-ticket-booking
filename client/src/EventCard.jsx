@@ -41,8 +41,8 @@ export function EventCard({ event, now, select, onChanged }) {
         <a href={'#event/' + event.id} aria-label={'Details for ' + event.name}>
           <img src={event.code === 'NEON' ? '/photos/dj.jpg' : cover(event)} alt="" loading="lazy" />
           <time className="date-stamp" dateTime={event.starts_at}>
-          <strong>{date.getDate()}</strong>
-          {date.toLocaleDateString('en-IN', { month: 'short' })}
+            <strong>{date.getDate()}</strong>
+            {date.toLocaleDateString('en-IN', { month: 'short' })}
           </time>
         </a>
         <SaveButton event={event} onChanged={onChanged} />
