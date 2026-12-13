@@ -1,0 +1,95 @@
+"""Programme, saved events and organiser reporting over the public API."""
+
+from datetime import datetime, timedelta, timezone
+from contextlib import closing
+
+from fastapi.testclient import TestClient
+import jwt
+import pytest
+
+from app.database import connect
+from app.main import create_app
+from app.seed_events import seed_events
+
+
+@pytest.fixture()
+def session(tmp_path):
+    path = tmp_path / "shows.db"
+    key = "programme-tests-use-a-separate-key"
+    now = datetime.now(timezone.utc)
+    seed_events(path)
+    with closing(connect(path)) as db:
+        for role in ["user", "admin"]:
+            db.execute("INSERT INTO users VALUES (?,?,?,?,?)",
+                       (role, role + "@example.test", "unused", role, now.isoformat()))
+
+    def headers(role):
+        token = jwt.encode({"sub": role, "exp": now + timedelta(hours=1)}, key, algorithm="HS256")
+        return {"Authorization": f"Bearer {token}"}
+
+    with TestClient(create_app(path, key)) as client:
+        yield client, headers("user"), headers("admin")
+
+
+def test_details_and_partial_edits(session):
+    http, user, admin = session
+    listings = http.get("/api/events", headers=user).json()
+    assert all(e["description"] and e["performer"] and e["duration_minutes"] for e in listings)
+    neon, _, clay = listings[:3]
+    assert neon["seating"] == "reserved"
+    assert clay["seating"] == "general"
+    url = "/api/events/" + neon["id"]
+    edits = {"language": "Marathi", "duration_minutes": 90}
+    assert http.put(url, json=edits, headers=user).status_code == 403
+    changed = http.put(url, json=edits, headers=admin).json()
+    assert changed["language"] == "Marathi"
+    assert changed["performer"] == neon["performer"]
+    assert http.put(url, json={"duration_minutes": -5}, headers=admin).status_code == 422
+    assert http.put(url, json={"seating": "invalid"}, headers=admin).status_code == 422
+    assert http.get("/api/events/search?name=Neon", headers=user).json()[0]["duration_minutes"] == 90
+
+
+def test_favourites_are_private_repeatable_and_reversible(session):
+    http, user, admin = session
+    def show(headers):
+        return http.get("/api/events/search?name=Clay", headers=headers).json()[0]
+    path = "/api/events/" + show(user)["id"] + "/saved"
+    assert http.put(path).status_code == 401
+    assert http.put("/api/events/unknown/saved", headers=user).status_code == 404
+    for _ in range(2):
+        assert http.put(path, headers=user).json() == {"saved": True}
+    assert show(user)["saved"]
+    assert not show(admin)["saved"]
+    assert http.delete(path, headers=user).json() == {"saved": False}
+    assert not show(user)["saved"]
+
+
+def test_sales_use_original_price_and_cancellations_restore_totals(session):
+    http, user, admin = session
+    report = "/api/admin/analytics"
+    assert http.get(report, headers=user).status_code == 403
+    clay = http.get("/api/events/search?name=Clay", headers=user).json()[0]
+    event = "/api/events/" + clay["id"]
+    booking = http.post(event + "/book", headers=user, json={"tickets": 2}).json()
+    assert http.put(event, headers=admin, json={"price_paise": 500}).status_code == 200
+    assert http.put(event, headers=admin, json={"seating": "reserved"}).status_code == 409
+    def sales():
+        return next(r for r in http.get(report, headers=admin).json() if r["id"] == clay["id"])
+    assert sales()["sold"] == 2
+    assert sales()["gross_paise"] == 179800
+    assert sales()["checked_in"] == 0
+    http.post("/api/bookings/" + booking["id"] + "/cancel", headers=user)
+    assert sales()["gross_paise"] == 0
+    assert sales()["cancelled"] == 2
+
+
+def test_active_hold_counts_in_search_and_discovery(session):
+    http, user, admin = session
+    clay = http.get("/api/events/search?name=Clay", headers=user).json()[0]
+    url = "/api/events/" + clay["id"]
+    payload = {"tickets": 4, "seats": [], "expected_unit_price_paise": clay["price_paise"]}
+    hold = http.post(url + "/holds", json=payload, headers=user).json()
+    assert http.get("/api/events/search?name=Clay", headers=admin).json()[0]["seats_available"] == 0
+    assert next(e for e in http.get("/api/events", headers=user).json() if e["id"] == clay["id"])["has_hold"]
+    assert http.delete("/api/holds/" + hold["id"], headers=user).is_success
+    assert http.get("/api/events/search?name=Clay", headers=admin).json()[0]["seats_available"] == 4
