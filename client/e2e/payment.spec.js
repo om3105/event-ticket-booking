@@ -29,6 +29,8 @@ async function checkBreakdown(review, tickets, total) {
   const breakdown = review.getByRole('region', { name: 'Price breakdown' })
   await expect(breakdown).toContainText(tickets)
   await expect(breakdown).toContainText(/Booking fee\s*₹0/)
+  await expect(breakdown).toContainText(/Digital delivery\s*₹0/)
+  await expect(breakdown).toContainText(/Additional taxes\s*₹0/)
   await expect(breakdown).toContainText(total)
 }
 
@@ -44,9 +46,15 @@ test('VIP payment review shows seat details and retains both seats when editing'
   await expect(review).toContainText('Seats A1, A2')
   await checkBreakdown(review, '2 tickets × ₹2,248.50', /Total payable\s*₹4,497/)
 
+  const costs = review.getByRole('region', { name: 'Price breakdown' })
+  await costs.locator('summary').click()
+  await expect(costs).toContainText(/VIP · Seat A1\s*₹2,248.50/)
+  await expect(costs).toContainText(/VIP · Seat A2\s*₹2,248.50/)
+
   const methods = ['UPI', 'Card', 'Net banking']
   for (const selected of methods) {
     await button(review, selected).click()
+    await expect(review.getByText(selected + ' · Demo')).toBeVisible()
     for (const method of methods) {
       await expect(button(review, method)).toHaveAttribute('aria-pressed', String(method === selected))
     }
@@ -71,10 +79,14 @@ test('small phones show the updated general admission bill and a reachable confi
   await expect(review).toContainText(email)
   await checkBreakdown(review, '2 tickets × ₹899', /Total payable\s*₹1,798/)
   await expect(review.locator('input:not([type=hidden]), textarea')).toHaveCount(0)
-  expect(await review.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const scrollArea = review.locator('.pay-scroll')
+  expect(await scrollArea.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   const confirm = button(review, 'Confirm booking')
   await expect(confirm).toBeEnabled()
+  await expect(confirm).toBeInViewport({ ratio: 1 })
+  await scrollArea.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await expect(review.getByText(email)).toBeInViewport()
   await expect(confirm).toBeInViewport({ ratio: 1 })
   await button(review, 'Close').click()
   await expect(selection).toHaveCount(0)
