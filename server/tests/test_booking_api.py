@@ -206,3 +206,23 @@ def test_booking_history_starts_empty(api):
     response = client.get("/api/bookings/me", headers=headers("user-1"))
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_price_changed_during_checkout_requires_reconfirmation(api):
+    client, database_path, _ = api
+    request = {"tickets": 2, "expected_unit_price_paise": 50000}
+    with closing(connect(database_path)) as connection:
+        connection.execute("UPDATE events SET price_paise = 55000 WHERE id = 'future-1'")
+
+    url = "/api/events/future-1/book"
+    conflict = client.post(url, headers=headers("user-1"), json=request)
+    assert conflict.status_code == 409
+    assert "price" in conflict.json()["detail"].lower()
+    assert available_seats(database_path) == 3
+    assert client.get("/api/bookings/me", headers=headers("user-1")).json() == []
+
+    request["expected_unit_price_paise"] = 55000
+    booked = client.post(url, headers=headers("user-1"), json=request)
+    assert booked.status_code == 201
+    assert booked.json()["total_price_paise"] == 110000
+    assert available_seats(database_path) == 1

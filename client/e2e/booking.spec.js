@@ -76,3 +76,25 @@ test('admin creates, edits, adds seats and deletes an event', async ({ page }) =
   await expect(page.getByText('Event deleted.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Open Stage' })).toHaveCount(0)
 })
+
+test('a price change during checkout requires a fresh confirmation', async ({ page }) => {
+  await authenticate(page, 'checkout@example.test', true)
+  const card = page.getByRole('article').filter({ hasText: 'Laugh Lines' })
+  await card.getByRole('button', { name: 'Book' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('₹499')
+  const login = await page.request.post('/api/auth/login', {
+    data: { email: 'admin@example.test', password: 'Browser-test-only' },
+  })
+  const headers = { Authorization: 'Bearer ' + (await login.json()).access_token }
+  const events = await page.request.get('/api/events/search?name=Laugh', { headers })
+  const [show] = await events.json()
+  const edit = await page.request.put('/api/events/' + show.id, { headers, data: { price_paise: 65000 } })
+  expect(edit.ok()).toBeTruthy()
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click()
+  await expect(dialog.getByRole('alert')).toContainText(/price/i)
+  await expect(dialog).toContainText('₹650')
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click()
+  await expect(dialog).toContainText('Booking confirmed')
+  await expect(dialog).toContainText('₹650')
+})
