@@ -43,3 +43,11 @@ test('hold timer uses the server clock and never counts below zero', () => {
   assert.equal(holdClock(hold, 299900), '0:01')
   assert.equal(holdClock(hold, 300001), '0:00')
 })
+
+test('the centre block and the side blocks are separated by aisles', () => {
+  const seats = row('A', [1, 2, 5, 6, 9, 10])
+  assert.deepEqual(bestSeats(seats, 'Standard', 2), [])
+  assert.deepEqual(bestSeats(seats, 'Standard', 2, true), ['A3', 'A4'])
+  assert.deepEqual(bestSeats(row('A'), 'Standard', 5), [])
+  assert.deepEqual(bestSeats(row('A'), 'Standard', 4), ['A4', 'A5', 'A6', 'A7'])
+})
