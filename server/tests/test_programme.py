@@ -89,10 +89,14 @@ def test_active_hold_counts_in_search_and_discovery(session):
     url = "/api/events/" + clay["id"]
     payload = {"tickets": 4, "seats": [], "expected_unit_price_paise": clay["price_paise"]}
     hold = http.post(url + "/holds", json=payload, headers=user).json()
-    assert http.get("/api/events/search?name=Clay", headers=admin).json()[0]["seats_available"] == 0
+    listing = http.get("/api/events/search?name=Clay", headers=admin).json()[0]
+    assert listing["seats_available"] == 0
+    assert 0 < listing["refresh_after_seconds"] <= 300
     assert next(e for e in http.get("/api/events", headers=user).json() if e["id"] == clay["id"])["has_hold"]
     assert http.delete("/api/holds/" + hold["id"], headers=user).is_success
-    assert http.get("/api/events/search?name=Clay", headers=admin).json()[0]["seats_available"] == 4
+    released = http.get("/api/events/search?name=Clay", headers=admin).json()[0]
+    assert released["seats_available"] == 4
+    assert released["refresh_after_seconds"] is None
 
 
 
