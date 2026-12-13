@@ -13,7 +13,10 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.6",
     "@fontsource/anton": "^5.2.5",
+    "jspdf": "^4.2.1",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.554.0",
+    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
