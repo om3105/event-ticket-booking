@@ -24,8 +24,12 @@ function eventDetails(form, event) {
     name: name.trim(), code: code.trim(), venue: venue.trim(), category: category.trim(),
     starts_at: date.toISOString(), price_paise: pricePaise,
   }
-  if (!event) body.seats_available = Number(seats)
-  return body
+  if (!event) return { ...body, seats_available: Number(seats) }
+  const changes = Object.fromEntries(Object.entries(body).filter(([key, value]) =>
+    key === 'starts_at' ? Date.parse(value) !== Date.parse(event.starts_at) : value !== event[key]
+  ))
+  if (!Object.keys(changes).length) throw new Error('Change an event detail before saving.')
+  return changes
 }
 
 function EventFields({ event }) {
