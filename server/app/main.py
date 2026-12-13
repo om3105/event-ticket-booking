@@ -35,6 +35,7 @@ def create_app(
     application.state.jwt_secret = selected_secret
     application.include_router(auth.router)
     application.include_router(events.router)
+    application.include_router(events.admin_router)
     application.include_router(booking_routes.event_booking_router)
     application.include_router(booking_routes.booking_router)
     application.include_router(booking_routes.hold_router)

@@ -37,6 +37,19 @@ EVENTS = (
 )
 
 
+# Sample listings for the Pune demo. Keep organiser edits when seeding again.
+PROGRAMME = {
+    "NEON": ("reserved", "A night of live synths and house music under the lights at Mahalaxmi Lawns. Arrive early for Tara’s vinyl set, followed by the full band at dusk.", "Tara Kale & The Night Shift", "Hindi, English", 180, "16+"),
+    "LAUGH": ("reserved", "Three Pune comics test new material about flatmates, family group chats and the daily ride across University Road. The room is small, so expect a little crowd work.", "Aditi Joshi, Kabir Shah & Neil Bose", "Hindi, English", 90, "18+"),
+    "CLAY": ("general", "Start with a lump of stoneware and shape a cup by hand over coffee. The studio provides the clay, tools and glaze. Collect your fired piece two weeks later.", "Meera Patil", "English, Marathi", 120, "12+"),
+    "RUN": ("general", "A timed 10K out and back from the stadium. Meet at the main gate 30 minutes before the flag-off for bib collection and a group warm-up.", "West Pune Runners", "Marathi, English", 150, "16+"),
+    "INDIE": ("general", "An intimate standing gig with two local bands. Paper Boats open with an acoustic set before a full electric set from The Monsoon Club.", "Paper Boats & The Monsoon Club", "English, Hindi", 135, "21+"),
+    "ACT": ("reserved", "On the last night of a travelling theatre company, its lead actor goes missing. A backstage comedy in two acts, with a short interval.", "The Deccan Players", "Marathi", 115, "12+"),
+    "DESIGN": ("general", "A morning of short talks and portfolio reviews with Pune designers. Bring a project for the open critique or join the audience for the studio talks.", "Pune Design Circle", "English", 240, "All ages"),
+    "JAZZ": ("reserved", "A small-room set for piano, upright bass and drums. The trio plays a handful of standards before a second set of original compositions.", "The Vera D’Souza Trio", "Instrumental", 105, "All ages"),
+}
+
+
 def seed_events(database_path: str | Path) -> int:
     initialize_database(database_path)
     now = datetime.now(timezone.utc)
@@ -64,6 +77,15 @@ def seed_events(database_path: str | Path) -> int:
             ON CONFLICT DO NOTHING
             """,
             rows,
+        )
+        connection.executemany(
+            """
+            INSERT INTO event_details
+                (event_id, seating, description, performer, language, duration_minutes, age_limit)
+            SELECT id, ?, ?, ?, ?, ?, ? FROM events WHERE id = ?
+            ON CONFLICT DO NOTHING
+            """,
+            [(*PROGRAMME[code], event_id) for event_id, code, *_ in rows],
         )
         return cursor.rowcount
 
