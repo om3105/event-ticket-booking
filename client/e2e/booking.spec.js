@@ -98,3 +98,66 @@ test('a price change during checkout requires a fresh confirmation', async ({ pa
   await expect(dialog).toContainText('Booking confirmed')
   await expect(dialog).toContainText('₹650')
 })
+
+test('a lost booking response directs the buyer to verify the reservation', async ({ page }) => {
+  await authenticate(page, 'interrupted@example.test', true)
+  await page.getByRole('button', { name: 'Book tickets' }).click()
+  await page.route('**/api/events/*/book', async route => {
+    const response = await route.fetch()
+    expect(response.status()).toBe(201)
+    await route.abort()
+  })
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('My bookings')
+  await expect(dialog.getByRole('button', { name: 'Confirm booking' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'View my bookings' }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByText('Confirmed', { exact: true })).toBeVisible()
+})
+
+test('a failed refresh after a booking conflict retries only the event lookup', async ({ page }) => {
+  await authenticate(page, 'refresh@example.test', true)
+  await page.getByRole('button', { name: 'Book tickets' }).click()
+  const dialog = page.getByRole('dialog')
+  await page.route('**/api/events/*/book', route => route.fulfill({
+    status: 409, json: { detail: 'Not enough seats available' },
+  }), { times: 1 })
+  await page.route('**/api/events', route => route.abort(), { times: 1 })
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click()
+  await dialog.getByRole('button', { name: 'Refresh availability' }).click({ timeout: 3500 })
+  await expect(dialog.getByRole('button', { name: 'Confirm booking' })).toBeEnabled()
+  await expect(dialog.getByText('Booking confirmed')).toHaveCount(0)
+})
+
+test('a failed background fetch keeps unsaved admin edits intact', async ({ page }) => {
+  await authenticate(page, 'admin@example.test')
+  await page.getByRole('link', { name: 'Manage events' }).click()
+  await page.getByRole('button', { name: 'Edit Neon Nights' }).click()
+  const input = page.getByLabel('Event name')
+  await input.fill('Neon Nights Live')
+  await page.route('**/api/events', route => route.abort(), { times: 1 })
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('main [role=alert]')).toContainText('refresh')
+  await expect(input).toHaveValue('Neon Nights Live')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.locator('main [role=alert]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Edit Neon Nights' })).toBeVisible()
+})
+
+test('a lost seat update prompts an inventory check before adding again', async ({ page }) => {
+  await authenticate(page, 'admin@example.test')
+  await page.getByRole('link', { name: 'Manage events' }).click()
+  await page.getByRole('button', { name: 'Add seats to Indie After Hours' }).click()
+  await page.route('**/api/events/*/add-seats', async route => {
+    expect((await route.fetch()).ok()).toBeTruthy()
+    await route.abort()
+  })
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Seats to add').fill('5')
+  await dialog.getByRole('button', { name: 'Add seats' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('seat count')
+  await dialog.getByRole('button', { name: 'Check seat count' }).click()
+  await expect(page.getByText('75 of 75 available')).toBeVisible()
+})
