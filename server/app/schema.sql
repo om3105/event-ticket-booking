@@ -49,6 +49,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_user
 CREATE TABLE IF NOT EXISTS event_details (
     event_id TEXT PRIMARY KEY REFERENCES events(id),
     seating TEXT CHECK (seating IN ('reserved', 'general')),
+    layout_capacity INTEGER,
     description TEXT,
     performer TEXT,
     language TEXT,
