@@ -93,3 +93,27 @@ def test_active_hold_counts_in_search_and_discovery(session):
     assert next(e for e in http.get("/api/events", headers=user).json() if e["id"] == clay["id"])["has_hold"]
     assert http.delete("/api/holds/" + hold["id"], headers=user).is_success
     assert http.get("/api/events/search?name=Clay", headers=admin).json()[0]["seats_available"] == 4
+
+
+
+def test_removed_event_stays_in_history_but_loses_its_pass(session):
+    http, user, admin = session
+    show = http.get("/api/events/search?name=Clay", headers=user).json()[0]
+    event = "/api/events/" + show["id"]
+    booking = http.post(event + "/book", headers=user, json={"tickets": 1}).json()
+    assert http.delete(event, headers=admin).is_success
+    assert http.get("/api/bookings/me", headers=user).json()[0]["event_removed"]
+    assert not http.get("/api/bookings/" + booking["id"] + "/pass", headers=user).is_success
+    assert http.post("/api/bookings/" + booking["id"] + "/cancel", headers=user).is_success
+
+
+def test_adding_rows_does_not_reprice_seats(session):
+    http, user, admin = session
+    jazz = http.get("/api/events/search?name=Jazz", headers=user).json()[0]
+    url = "/api/events/" + jazz["id"]
+    before = http.get(url + "/seats", headers=user).json()["seats"]
+    assert http.post(url + "/add-seats", headers=admin, json={"seats": 2000}).status_code == 422
+    assert http.post(url + "/add-seats", headers=admin, json={"seats": 70}).is_success
+    after = http.get(url + "/seats", headers=user).json()["seats"]
+    assert len(after) == len(before) + 70
+    assert after[:len(before)] == before

@@ -37,3 +37,8 @@ test('date filters include the full final day in local time', () => {
   assert.equal(params.get('date_to'), new Date(2028, 6, 2, 23, 59, 59).toISOString())
   assert.equal(searchQuery({ name: '   ', venue: '', min: '' }), '')
 })
+
+test('a buyer can resume their last-seat hold and cannot cancel after admission', () => {
+  assert.equal(bookingBlock({ starts_at, seats_available: 0, has_hold: true }, start - 1), '')
+  assert.equal(canCancel({ starts_at, status: 'confirmed', checked_at: starts_at }, start - 1), false)
+})
