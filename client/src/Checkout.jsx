@@ -319,6 +319,8 @@ export default function Checkout({ event, now, onClose, onChanged }) {
       if (method === 'failure') return
       const result = await api(path + '/book', {
         method: 'POST',
+        // Timing out does not undo a server commit. Retry only with this hold ID.
+        signal: AbortSignal.timeout?.(10000),
         body: {
           tickets: hold.tickets, hold_id: hold.id, payment_method: method,
           expected_unit_price_paise: hold.unit_price_paise,
@@ -373,7 +375,7 @@ export default function Checkout({ event, now, onClose, onChanged }) {
           {hold.seats.length > 0 && <p>Seats {hold.seats.join(', ')}</p>}
           <p className="muted">Ref. {booking.id.slice(0, 8).toUpperCase()}</p>
         </div> : <>
-          <p role="alert">We lost the reply. Check this booking or open My bookings before trying again.</p>
+          <p role="alert">Confirmation hasn’t arrived. Select “Check booking” to retry with the same reservation, or look in My bookings.</p>
           <button className="button secondary" disabled={!!pending} onClick={() => pay(uncertain)}>
             {pending ? 'Checking…' : 'Check booking'}
           </button>
