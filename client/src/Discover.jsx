@@ -43,6 +43,11 @@ function Featured({ events, select, onChanged }) {
 
 function FilterDialog({ current, close, apply }) {
   const [error, setError] = useState('')
+  const dateField = {
+    type: 'date', min: '0001-01-01', max: '9999-12-31',
+    onInvalid: () => setError('Enter a valid date with a year between 0001 and 9999.'),
+    onChange: () => setError(''),
+  }
   function submit(event) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
@@ -55,8 +60,8 @@ function FilterDialog({ current, close, apply }) {
       <form onSubmit={submit} className="space-y-5">
         <label className="field">Venue<input name="venue" defaultValue={current.venue} placeholder="Venue or city" /></label>
         <div className="filter-fields">
-          <label className="field">From date<input type="date" name="from" defaultValue={current.from} /></label>
-          <label className="field">To date<input type="date" name="to" defaultValue={current.to} /></label>
+          <label className="field">From date<input {...dateField} name="from" defaultValue={current.from} /></label>
+          <label className="field">To date<input {...dateField} name="to" defaultValue={current.to} /></label>
           <label className="field">Minimum price (₹)<input type="number" name="min" min="0" step="0.01" defaultValue={current.min} placeholder="0" /></label>
           <label className="field">Maximum price (₹)<input type="number" name="max" min="0" step="0.01" defaultValue={current.max} placeholder="Any" /></label>
         </div>

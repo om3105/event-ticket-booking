@@ -30,6 +30,17 @@ export function bookingBlock(event, now) {
 export const canCancel = (booking, now) =>
   booking.status === 'confirmed' && !booking.checked_at && Date.parse(booking.starts_at) > now
 
+function dateBound(day, time) {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return
+  const date = new Date(day + 'T' + time)
+  // Reject invalid dates and dates JavaScript rolls forward into the next month.
+  if (!date.getFullYear() || date.getDate() !== Number(day.slice(-2))) return
+  // Converting a local day to UTC can cross the API's supported year range.
+  if (date.getUTCFullYear() < 1) return '0001-01-01T00:00:00.000Z'
+  if (date.getUTCFullYear() > 9999) return '9999-12-31T23:59:59.000Z'
+  return date.toISOString()
+}
+
 export function searchQuery(filters) {
   const params = new URLSearchParams()
   for (const key of ['name', 'venue', 'category']) {
@@ -38,8 +49,10 @@ export function searchQuery(filters) {
   for (const key of ['min', 'max']) {
     if (filters[key]) params.set(key + '_price', Math.round(Number(filters[key]) * 100))
   }
-  if (filters.from) params.set('date_from', new Date(filters.from + 'T00:00:00').toISOString())
-  if (filters.to) params.set('date_to', new Date(filters.to + 'T23:59:59').toISOString())
+  const from = dateBound(filters.from, '00:00:00')
+  const to = dateBound(filters.to, '23:59:59')
+  if (from) params.set('date_from', from)
+  if (to) params.set('date_to', to)
   return params.toString()
 }
 
