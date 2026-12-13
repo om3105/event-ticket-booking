@@ -43,6 +43,15 @@ I use this checklist to track the requirements in the assessment brief.
 - [x] Responsive layout, loading, empty, and error states
 - [x] Check bookings and seat counts after a lost confirmation
 
+## Additional demo features
+
+- [x] Detailed event pages, directions, related shows, saved events and theme preference
+- [x] Ticket sections, numbered seat map, adjacent suggestions and general admission
+- [x] Five-minute holds, simulated payment, price revalidation and retry protection
+- [x] QR ticket, PDF download, calendar export and one-time admin check-in
+- [x] Organiser sales, occupancy, cancellations and attendance by event
+- [x] [Hosted demo](https://frontrow-events-om3105.vercel.app/) and [deployment setup](../deploy/vercel/README.md)
+
 ## Submission
 
 - [x] Fresh repository with first commit after assessment receipt
@@ -54,4 +63,4 @@ I use this checklist to track the requirements in the assessment brief.
 - [ ] Complete AI conversations in prompts/ or complete public share links
 - [x] AI co-author trailer on every AI-assisted commit
 - [ ] Form details, three written answers, and resume upload
-- [ ] Accessible links checked before deadline
+- [x] Public GitHub repository and live demo links checked without sign-in

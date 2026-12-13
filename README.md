@@ -2,11 +2,23 @@
 
 Frontrow lets people find events, reserve tickets and cancel before a show starts. Organisers manage listings and capacity from the same app. Built for the Incubyte Software Craftsperson Apprenticeship assessment with React, Tailwind CSS, FastAPI and SQLite.
 
-[Setup](#run-locally) · [Test report](docs/test-report.md) · [Design decisions](docs/decisions.md) · [My AI Usage](#my-ai-usage)
+[Live demo](https://frontrow-events-om3105.vercel.app/) · [Setup](#run-locally) · [Test report](docs/test-report.md) · [Design decisions](docs/decisions.md) · [My AI Usage](#my-ai-usage)
 
 ![Frontrow discovery page showing the featured concert and eight Pune events](docs/screenshots/discover.jpg)
 
-[Sign in](docs/screenshots/login.jpg) · [Mobile discovery](docs/screenshots/mobile.jpg) · [Ticket selection](docs/screenshots/booking-mobile.jpg) · [My bookings](docs/screenshots/tickets.jpg) · [Manage events](docs/screenshots/admin.jpg) · [Mobile editor](docs/screenshots/admin-edit.jpg)
+[Sign in](docs/screenshots/login.jpg) · [Mobile discovery](docs/screenshots/mobile.jpg) · [Event details](docs/screenshots/details.jpg) · [Seat selection](docs/screenshots/booking-mobile.jpg) · [Checkout](docs/screenshots/review.jpg) · [My bookings](docs/screenshots/tickets.jpg) · [Manage events](docs/screenshots/admin.jpg) · [Mobile editor](docs/screenshots/admin-edit.jpg)
+
+## Try the demo
+
+Create a buyer account on [Frontrow](https://frontrow-events-om3105.vercel.app/). Use a test email and a unique password. The events and performers are sample listings. No money changes hands.
+
+1. Open **Neon Nights** from the title or photo. Save the event with the heart, check the venue and compare the three ticket prices.
+2. Choose a section and two seats. **Find seats together** suggests a pair near the centre. If a group needs to split, you decide whether to accept separate seats.
+3. Select **Continue** to hold those seats for up to five minutes. Try **Simulate failure** and retry, or confirm directly. UPI, card and net banking are simulated. The app never asks for payment credentials.
+4. Open **My bookings** to download the QR ticket, add the show to a calendar or cancel. A single scan admits everyone on the booking. Treat the QR code like a ticket.
+5. To try a different flow, **Clay & Coffee** uses general admission. **Design Assembly** skips the payment choices because tickets are free.
+
+[Seat map](docs/screenshots/booking.jpg) · [Mobile details](docs/screenshots/details-mobile.jpg) · [Dark theme](docs/screenshots/dark.jpg) · [Vercel setup](deploy/vercel/README.md)
 
 ## Run locally
 
@@ -55,7 +67,7 @@ Open [localhost:5173](http://localhost:5173) and select **Create account**. Ente
 
 ### 3. Try a booking
 
-Search for **Clay & Coffee**. With the sample data, two tickets cost ₹1,798 and leave two of the four seats available. Confirm the booking, open **My bookings**, then cancel. Return to **Discover** to see the seats restored. The cancelled booking stays in your history.
+Search for **Clay & Coffee**. With fresh sample data, two tickets cost ₹1,798 and leave two of the four places available. Select **Continue**, confirm the booking, open **My bookings**, then cancel. Return to **Discover** to see the seats restored. The cancelled booking stays in your history.
 
 ### 4. Try the admin view
 
@@ -65,7 +77,11 @@ Registration creates a regular user. To create a separate admin, run the followi
 uv run python -m app.seed_admin --database tickets.db --email admin@example.com
 ```
 
-Sign out from the account menu, sign in as the admin and open **Manage events**. You can create an event, edit its details, add seats or remove it from discovery. If you change `DATABASE_PATH`, pass the same path to both seed commands.
+Sign in as the admin in another browser profile and open **Manage events**. Create a show, choose numbered seats or general admission, edit the programme, add seats or remove a listing. **Ticket sales** shows sales and attendance for all events or one event at a time.
+
+For a door check, copy the admission code from **View ticket** in the buyer’s window. Select **Check in** in the admin window and paste the code, or scan the QR with camera access. Confirm once. Scanning the same ticket again shows a warning. This ends cancellation eligibility for the booking.
+
+Local and hosted accounts are separate. Public registration creates buyers only. Admin credentials are kept private. If you change `DATABASE_PATH`, pass the same path to both seed commands.
 
 ## Tests
 
@@ -95,11 +111,18 @@ The [test report](docs/test-report.md) covers the last-seat race, cancellations,
 | PUT | `/api/events/{id}` | Admin |
 | DELETE | `/api/events/{id}` | Admin |
 | POST | `/api/events/{id}/add-seats` | Admin |
+| PUT, DELETE | `/api/events/{id}/saved` | Signed-in user |
+| GET | `/api/events/{id}/seats` | Signed-in user |
+| POST | `/api/events/{id}/holds` | Signed-in user |
+| DELETE | `/api/holds/{id}` | Hold owner |
 | POST | `/api/events/{id}/book` | Signed-in user |
+| GET | `/api/bookings/{id}/pass` | Booking owner |
+| GET | `/api/admin/analytics` | Admin |
+| POST | `/api/admin/check-in` | Admin |
 | GET | `/api/bookings/me` | Signed-in user |
 | POST | `/api/bookings/{id}/cancel` | Booking owner |
 
-Search accepts a name, venue, category, date range and price range. The API uses UTC timestamps and integer paise. Booking and cancellation each update the seat count and booking record in one transaction. A booking saves the original price. No payment gateway is connected.
+Search accepts a name, venue, category, date range and price range. The API uses UTC timestamps and integer paise. Booking and cancellation each update the seat count and booking record in one transaction. A booking saves the original price. The quantity-only request `{"tickets":2}` is still supported. The web checkout uses a hold ID for safe retries. No payment gateway is connected.
 
 ## My AI Usage
 
