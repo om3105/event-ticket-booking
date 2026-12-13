@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from app import auth, booking_routes, events
+from app import admission, auth, booking_routes, events
 from app.database import initialize_database
 
 
@@ -37,6 +37,8 @@ def create_app(
     application.include_router(events.router)
     application.include_router(booking_routes.event_booking_router)
     application.include_router(booking_routes.booking_router)
+    application.include_router(booking_routes.hold_router)
+    application.include_router(admission.router)
 
     @application.get("/health")
     def health() -> dict[str, str]:
