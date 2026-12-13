@@ -1,34 +1,36 @@
 # Design decisions
 
-## Stack
+## A local app with two processes
 
-The API uses Python and FastAPI, with SQLite stored in a local file. The frontend will use React and Tailwind. A file-backed database makes the booking and cancellation tests exercise real transaction behavior.
-The backend dependencies are recorded in server/uv.lock for repeatable local setup.
+React and Tailwind CSS render the interface. Vite forwards requests under `/api` to FastAPI during development and preview. SQLite keeps local setup small and lets tests use separate connections against the same database file. The Python and JavaScript lockfiles pin the dependencies.
 
-## Data and time
+## Accounts
 
-- Event codes are normalized to uppercase and are unique in the database.
-- Timestamps are stored as UTC ISO 8601 strings with a consistent format.
-- Prices are stored as integer paise. Each booking saves the unit price and total paid, so later event price changes do not rewrite purchase history.
-- Events store total seats and currently available seats separately.
-- Deleted events are hidden from discovery, but remain in the database so bookings can still be shown and cancelled when eligible.
-- Public registration creates regular users only. The first admin is created through a local command that asks for a password.
-- JWT signing requires a stable secret of at least 32 characters supplied through configuration; the app does not generate a replacement secret at startup.
+Registration always creates a regular user. Creating an admin requires the local setup command and an interactive password prompt. Passwords are hashed with Argon2. The API requires a stable signing secret of at least 32 characters.
 
-## Booking and cancellation
+The browser keeps a one-hour bearer token in `sessionStorage` and calls `GET /api/auth/me` after a reload. The response determines which navigation links appear. FastAPI independently checks the caller's identity and role on protected routes.
 
-Each booking takes a SQLite write transaction before reading inventory. It rejects a missing or deleted event, an event that has started, an invalid ticket count, or insufficient seats. The seat decrease and booking insert commit together.
+## Time and money
 
-Cancellation also uses a write transaction. It checks ownership and the event start time, changes a confirmed booking to cancelled, and returns its seats exactly once. Tests start competing requests together for the final seat and for the same cancellation.
+- The API stores UTC timestamps with second precision. The UI uses the browser's time zone and includes the entire last day of a date filter.
+- Prices are integer paise. The UI displays rupees, including fractional prices. A zero price means the event is free.
+- Each booking stores the unit price and total at confirmation. Later edits to the event price leave those amounts intact.
+- The browser sends the price it displayed as `expected_unit_price_paise`. The server compares it with the stored price inside the booking transaction. A mismatch returns HTTP 409 without reserving any seats. The buyer sees the updated total before confirming again. API clients that omit the optional field book at the current price.
 
-## API choices
+## Inventory and history
 
-- Free events are allowed; prices must be zero or greater.
-- Event listing and search require authentication, following the brief's protected events section.
-- Search date and price bounds are inclusive.
-- Missing resources return 404, invalid request bodies return 422, forbidden actions return 403, and booking state conflicts return 409.
-- Admins may update event details after bookings exist. A booking keeps its original price. Cancellation eligibility follows the event's current start time.
+Each booking starts with `BEGIN IMMEDIATE` before reading inventory. SQLite serializes competing writers, so a second buyer sees the updated seat count after the first commits. The inventory reduction and the booking insert succeed or roll back together.
 
-## Current limitations
+Cancellation checks the booking owner, status and current event start time in a write transaction. Only a confirmed booking for a future event can release seats. Concurrent cancellation attempts return the seats once.
 
-The frontend is still to be built. SQLite is appropriate for this local assessment and has a single-writer model; a production deployment with higher write traffic would need a database and operational design suited to that load.
+Event codes are unique and normalized to uppercase. Deleting an event hides it from discovery and leaves the record available for booking history and eligible cancellations. Admin edits send only changed fields. If two admins edit the same field, the last successful write wins.
+
+## Client recovery
+
+Search cancels obsolete requests as the query changes. Failed background refreshes keep the last list and any open edit form visible with a retry action. The browser rechecks availability when a booking conflicts with a newer price or seat count.
+
+If a booking or seat update loses its response, the server may already have saved it. The UI directs the user to check booking history or inventory before repeating the action.
+
+## Limits
+
+SQLite permits one writer at a time. The [concurrency tests](test-report.md) cover competing requests on a local database. A high-volume deployment would need load testing. This project records reservations and prices without processing payments. It has no server-side idempotency key for repeated requests after a lost response.

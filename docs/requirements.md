@@ -6,6 +6,7 @@ I use this checklist to track the requirements in the assessment brief.
 
 - [x] POST /api/auth/register
 - [x] POST /api/auth/login
+- [x] GET /api/auth/me for session recovery
 - [x] Token authentication and protected endpoints
 - [x] POST /api/events (admin)
 - [x] GET /api/events (upcoming)
@@ -28,24 +29,28 @@ I use this checklist to track the requirements in the assessment brief.
 - [x] Only booking owner can cancel before event starts
 - [x] Cancellation restores seats exactly once
 - [x] Concurrent bookings cannot oversell
+- [x] Checkout detects a changed ticket price before reserving seats
 
 ## Frontend
 
-- [ ] Register and log in
-- [ ] Upcoming event homepage
-- [ ] Search and filters
-- [ ] Ticket quantity selector and booking action
-- [ ] Disable booking when sold out or started
-- [ ] My Bookings and eligible cancellation
-- [ ] Admin create, edit, delete, and add seats
-- [ ] Responsive layout, loading, empty, and error states
+- [x] Register, sign in, reload and sign out
+- [x] Upcoming event homepage
+- [x] Search by name and filter by category, venue, dates and price
+- [x] Ticket quantity selector, total and booking confirmation
+- [x] Disable booking when sold out or started
+- [x] My bookings and eligible cancellation
+- [x] Admin create, edit, delete, and add seats
+- [x] Responsive layout, loading, empty, and error states
+- [x] Check bookings and seat counts after a lost confirmation
 
 ## Submission
 
 - [x] Fresh repository with first commit after assessment receipt
 - [x] Tests-first commit history, especially for backend rules
 - [x] Public repository URL or verified Git bundle
-- [ ] README with setup, screenshots, test report, and My AI Usage
+- [x] [README](../README.md) with setup, screenshots, test report and My AI Usage
+- [x] [Build and tests](test-report.md) verified from a fresh checkout
+- [ ] Review the implementation and add a personal reflection on AI use
 - [ ] Complete AI conversations in prompts/ or complete public share links
 - [x] AI co-author trailer on every AI-assisted commit
 - [ ] Form details, three written answers, and resume upload

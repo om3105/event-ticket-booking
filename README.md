@@ -1,80 +1,112 @@
-# Event Ticket Booking System
+# Frontrow — Event Ticket Booking System
 
-A full-stack event ticket booking project built for the Incubyte Software Craftsperson Apprenticeship assessment. The backend is implemented and tested. The React frontend is the next phase.
+Frontrow lets people find events, reserve tickets and cancel before a show starts. Organisers manage listings and capacity from the same app. Built for the Incubyte Software Craftsperson Apprenticeship assessment with React, Tailwind CSS, FastAPI and SQLite.
 
-Public repository: [om3105/event-ticket-booking](https://github.com/om3105/event-ticket-booking).
+[Setup](#run-locally) · [Test report](docs/test-report.md) · [Design decisions](docs/decisions.md) · [My AI Usage](#my-ai-usage)
 
-## What works
+![Frontrow discovery page showing the featured concert and eight Pune events](docs/screenshots/discover.jpg)
 
-- Registration and login with hashed passwords and JWT bearer tokens
-- Admin-only event creation, updates, deletion, and seat additions
-- Upcoming event listing and search by name, venue, category, date, and price
-- Ticket booking with a saved price snapshot and transaction-safe seat changes
-- Private booking history and owner-only cancellation before an event starts
-- Soft deletion of events, preserving existing booking history
+[Sign in](docs/screenshots/login.jpg) · [Mobile discovery](docs/screenshots/mobile.jpg) · [Ticket selection](docs/screenshots/booking-mobile.jpg) · [My bookings](docs/screenshots/tickets.jpg) · [Manage events](docs/screenshots/admin.jpg) · [Mobile editor](docs/screenshots/admin-edit.jpg)
 
-The backend uses Python, FastAPI, and a file-backed SQLite database. The UI will use React and Tailwind.
+## Run locally
 
-## Backend setup
+Install Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), Node.js 22.12 or newer and npm. Start with a fresh checkout.
 
-Install Python 3.11 or newer and uv. Then, from the server directory:
+```sh
+git clone https://github.com/om3105/event-ticket-booking.git
+cd event-ticket-booking
+```
 
-    cd server
-    uv sync --locked
-    cp .env.example .env
+### 1. Start the API
 
-Generate a secret:
+From the repository root, create the local configuration and generate a random signing key.
 
-    python3 -c 'import secrets; print(secrets.token_hex(32))'
+```sh
+cd server
+uv sync --locked
+cp .env.example .env
+uv run python -c 'import secrets; print(secrets.token_hex(32))'
+```
 
-Paste the generated value after JWT_SECRET= in server/.env. The file is ignored by Git. The default database path in the example is server/tickets.db.
-The server requires a stable secret of at least 32 characters and will not start without it.
+Paste the printed value after `JWT_SECRET=` in `server/.env`. Keep it private and reuse it on restart. The API needs at least 32 characters. Git ignores the environment file and the local database.
 
-Start the API:
+From the same terminal, add sample events and run the server.
 
-    uv run uvicorn app.main:app --reload --env-file .env
+```sh
+uv run python -m app.seed_events --database tickets.db
+uv run uvicorn app.main:app --reload --env-file .env
+```
 
-Open http://127.0.0.1:8000/docs for the interactive API documentation. The health endpoint is at http://127.0.0.1:8000/health.
+The optional seed command creates eight upcoming events in Pune, including free and sold-out listings. Running it again skips existing event codes. It creates no user accounts.
 
-To create the first admin account, run this from server. The command prompts for a password:
+Check [API health](http://127.0.0.1:8000/health) or open the [interactive API docs](http://127.0.0.1:8000/docs).
 
-    uv run python -m app.seed_admin --database tickets.db --email admin@example.com
+### 2. Start the web app
 
-Public registration always creates a regular user. Use the admin account to create an upcoming event before testing bookings.
+In a second terminal at the repository root, run
+
+```sh
+cd client
+npm ci
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173) and select **Create account**. Enter an email and a password of at least eight characters. Vite forwards `/api` requests to the API on port 8000.
+
+### 3. Try a booking
+
+Search for **Clay & Coffee**. With the sample data, two tickets cost ₹1,798 and leave two of the four seats available. Confirm the booking, open **My bookings**, then cancel. Return to **Discover** to see the seats restored. The cancelled booking stays in your history.
+
+### 4. Try the admin view
+
+Registration creates a regular user. To create a separate admin, run the following from `server/` and choose a password at the prompt.
+
+```sh
+uv run python -m app.seed_admin --database tickets.db --email admin@example.com
+```
+
+Sign out from the account menu, sign in as the admin and open **Manage events**. You can create an event, edit its details, add seats or remove it from discovery. If you change `DATABASE_PATH`, pass the same path to both seed commands.
 
 ## Tests
 
-Run the full backend suite from server:
+From `server/` run `uv run pytest -q`. From `client/` run
 
-    uv run pytest -q
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
 
-The current local result is 50 passed, with one upstream Starlette/httpx deprecation warning. The tests cover authentication, admin access, event search and management, booking validation, price history, concurrent last-seat booking, owner-only cancellation, and concurrent double cancellation.
+If Google Chrome is already installed, you can use `PW_CHANNEL=chrome npm run test:e2e` instead of the last two commands on macOS or Linux. The browser tests start their own servers on ports 5174 and 8011 and use a temporary database.
+
+The [test report](docs/test-report.md) covers the last-seat race, cancellations, price changes during checkout and interrupted requests.
 
 ## API
 
 | Method | Path | Access |
 | --- | --- | --- |
-| POST | /api/auth/register | Public |
-| POST | /api/auth/login | Public |
-| GET | /api/events | Signed-in user |
-| GET | /api/events/search | Signed-in user |
-| POST | /api/events | Admin |
-| PUT | /api/events/{id} | Admin |
-| DELETE | /api/events/{id} | Admin |
-| POST | /api/events/{id}/add-seats | Admin |
-| POST | /api/events/{id}/book | Signed-in user |
-| GET | /api/bookings/me | Signed-in user |
-| POST | /api/bookings/{id}/cancel | Booking owner |
+| POST | `/api/auth/register` | Public |
+| POST | `/api/auth/login` | Public |
+| GET | `/api/auth/me` | Signed-in user |
+| GET | `/api/events` | Signed-in user |
+| GET | `/api/events/search` | Signed-in user |
+| POST | `/api/events` | Admin |
+| PUT | `/api/events/{id}` | Admin |
+| DELETE | `/api/events/{id}` | Admin |
+| POST | `/api/events/{id}/add-seats` | Admin |
+| POST | `/api/events/{id}/book` | Signed-in user |
+| GET | `/api/bookings/me` | Signed-in user |
+| POST | `/api/bookings/{id}/cancel` | Booking owner |
 
-Prices are integer paise. Event times are stored in UTC. Booking and cancellation use SQLite write transactions so seat changes and booking records commit together.
-
-## Remaining work
-
-- Build and test the responsive React and Tailwind frontend.
-- Add application screenshots and frontend setup instructions.
-- Review the completed app from a fresh checkout.
-- Add the complete AI conversation history or complete public share links in prompts/.
+Search accepts a name, venue, category, date range and price range. The API uses UTC timestamps and integer paise. Booking and cancellation each update the seat count and booking record in one transaction. A booking saves the original price. No payment gateway is connected.
 
 ## My AI Usage
 
-I used ChatGPT to plan the work and generate the initial scaffold. It also helped write, test, and review the day-2 backend, including authentication, event management, booking, cancellation, and the admin setup command. ChatGPT made the AI-coauthored backend commits and pushed them after I completed GitHub sign-in. I will review the implementation, record any changes I make, and update this section with my own reflection before submission. The complete AI conversation history or complete public share links still need to be added to prompts/.
+I used ChatGPT through Codex to plan the work, scaffold the project, write and review the FastAPI backend and React frontend, and create and run tests. I asked for a more individual visual design and small Git batches. Codex implemented the ticket layout, prepared the documentation and screenshots, and made and pushed the AI-assisted commits with co-author credit.
+
+One gap in the first checkout flow was easy to miss. The price shown in the dialog could change before the buyer confirmed. A browser test now changes ₹499 to ₹650 through an admin session while the dialog is open. The API checks the displayed price inside the booking transaction and the buyer gets a chance to review the new total.
+
+The [conversation record](prompts/README.md) still needs the complete history or share links. Personal review and reflection are pending.
+
+[Photography, fonts and icon credits](docs/credits.md)
