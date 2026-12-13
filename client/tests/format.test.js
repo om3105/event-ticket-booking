@@ -38,6 +38,19 @@ test('date filters include the full final day in local time', () => {
   assert.equal(searchQuery({ name: '   ', venue: '', min: '' }), '')
 })
 
+test('invalid date bounds cannot crash search or change the other filters', () => {
+  for (const date of ['10000-01-01', '0000-01-01', '2028-02-31', 'invalid']) {
+    const params = new URLSearchParams(searchQuery({ from: date, to: date, venue: 'Pune' }))
+    assert.deepEqual(Object.fromEntries(params), { venue: 'Pune' })
+  }
+})
+
+test('UTC date bounds stay within the four-digit years supported by the API', () => {
+  const params = new URLSearchParams(searchQuery({ from: '0001-01-01', to: '9999-12-31' }))
+  assert.match(params.get('date_from'), /^0001-01-01T/)
+  assert.match(params.get('date_to'), /^9999-12-31T/)
+})
+
 test('a buyer can resume their last-seat hold and cannot cancel after admission', () => {
   assert.equal(bookingBlock({ starts_at, seats_available: 0, has_hold: true }, start - 1), '')
   assert.equal(canCancel({ starts_at, status: 'confirmed', checked_at: starts_at }, start - 1), false)
