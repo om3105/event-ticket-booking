@@ -6,7 +6,7 @@ Frontrow lets people find events, reserve tickets and cancel before a show start
 
 ![Frontrow discovery page showing the featured concert and eight Pune events](docs/screenshots/discover.jpg)
 
-[Sign in](docs/screenshots/login.jpg) · [Mobile discovery](docs/screenshots/mobile.jpg) · [Event details](docs/screenshots/details.jpg) · [Seat selection](docs/screenshots/booking-mobile.jpg) · [Checkout](docs/screenshots/review.jpg) · [My bookings](docs/screenshots/tickets.jpg) · [Manage events](docs/screenshots/admin.jpg) · [Mobile editor](docs/screenshots/admin-edit.jpg)
+[Sign in](docs/screenshots/login.jpg) · [Mobile discovery](docs/screenshots/mobile.jpg) · [Event details](docs/screenshots/details.jpg) · [Seat selection](docs/screenshots/booking-mobile.jpg) · [Checkout](docs/screenshots/review.jpg) · [Mobile checkout](docs/screenshots/review-mobile.jpg) · [My bookings](docs/screenshots/tickets.jpg) · [Manage events](docs/screenshots/admin.jpg) · [Mobile editor](docs/screenshots/admin-edit.jpg)
 
 ## Try the demo
 
@@ -14,9 +14,10 @@ Create a buyer account on [Frontrow](https://frontrow-events-om3105.vercel.app/)
 
 1. Open **Neon Nights** from the title or photo. Save the event with the heart, check the venue and compare the three ticket prices.
 2. Select **Choose seats** to see the full venue. Tap any seat to pick its section. Use **+** and **−** on the map to zoom and **Fit map** to return to the overview. The ticket counter controls the group size. **Find seats together** looks for seats in one block and asks before splitting a group across an aisle.
-3. Select **Continue** to hold those seats for up to five minutes. Try **Simulate failure** and retry, or confirm directly. UPI, card and net banking are simulated. The app never asks for payment credentials.
-4. Open **My bookings** to download the QR ticket, add the show to a calendar or cancel. A single scan admits everyone on the booking. Treat the QR code like a ticket.
-5. To try a different flow, **Clay & Coffee** uses general admission. **Design Assembly** skips the payment choices because tickets are free.
+3. Select **Continue** to hold your seats for up to five minutes. Check the date, venue and seats against the bill. For two VIP tickets, expand **2 tickets × ₹2,248.50** to see each seat. The total is ₹4,497 with no extra fees or taxes. **Edit** releases the hold and reopens the selection.
+4. Choose UPI, card or net banking and select **Confirm booking**. You can also try **Simulate failure** and retry while the timer runs. Payments are simulated. The app never asks for payment credentials.
+5. Open **My bookings** to download the QR ticket, add the show to a calendar or cancel. A single scan admits everyone on the booking. Treat the QR code like a ticket.
+6. To try a different flow, **Clay & Coffee** uses general admission. **Design Assembly** skips the payment choices because tickets are free.
 
 [Seat map](docs/screenshots/booking.jpg) · [Mobile details](docs/screenshots/details-mobile.jpg) · [Dark theme](docs/screenshots/dark.jpg) · [Vercel setup](deploy/vercel/README.md)
 
